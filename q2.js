@@ -1,202 +1,187 @@
-/* Lecture 4 (+PS4) and Lecture 5 (+PS5) */
+/* Lecture 4 (+PS4) and Lecture 5 (+PS5), oral-exam style */
+const agcSketch = () => curve({
+  xmin: 0, xmax: 10000, ymin: 0, ymax: 2.2,
+  xticks: [[0, "0"], [5000, "5000"], [10000, "10000"]],
+  yticks: [[0.5, "0.5"], [2, "2"]],
+  fns: [
+    { f: (x) => 0.5 + 1.5 * Math.exp(-x / 1500), col: "#2b6cb0", label: "small µ: slow, smooth" },
+    { f: (x) => 0.5 + 1.5 * Math.exp(-x / 300) + 0.05 * Math.sin(x / 37) * (x > 800 ? 1 : 0.3), col: "#c05621", label: "large µ: fast, noisy" }
+  ],
+  note: "gain a[n] vs iterations (qualitative sketch), Y² = 0.25, avg{x²} = 1"
+});
+
+const parabola = () => curve({
+  xmin: -0.5, xmax: 2.5, ymin: 0, ymax: 4,
+  xticks: [[0, "0"], [1, "1"], [2, "2"]],
+  fns: [{ f: (x) => x * x - 2 * x + 1, col: "#2b6cb0", label: "J(x) = x² − 2x + 1" }],
+  note: "x[k]: 0 → 0.2 → 0.36 → 0.488 → … → 1"
+});
+
+const bandSpec = () => spec({
+  xmin: 0, xmax: 1,
+  ticks: [[0, "0"], [0.25, "0.25"], [0.75, "0.75"], [1, "1 (≙ π)"]],
+  bands: [{ shape: "rect", from: 0.26, to: 0.74, h: 0.8, label: "A = 1" }],
+  note: "desired |H(Ω)|, F = [0 .24 .26 .74 .76 1], A = [0 0 1 1 0 0]"
+});
+
 add("L4", [
   {
     t: "theory", src: "Lec 4 · Why AGC",
-    q: "Why does a sampler need automatic gain control, and where is the AGC placed in the receiver front-end?",
-    a: `<p>The ADC works best if x(t) fits its operating range [y<sub>min</sub>, y<sub>max</sub>]: if x(t) is <b>too large</b> samples clip, if <b>too small</b> distinct values of x(t) map to the same sample value (poor resolution). Fading changes the dynamic range of x(t) over time.</p>
-        <p>AGC <b>scales x(t) by an adaptive gain a</b> before the sampler (after BPF / IF mixing), based on a quality assessment of the samples y[n], so the average power of y[n] stays approximately constant: attenuate when too large, amplify when too small.</p>`,
-    kp: ["Sampler has limited range / resolution", "Gain a adapts", "Keep output power constant despite fading", "Uses feedback from y[n]"]
+    q: "Why does the receiver front-end need automatic gain control, and where does it sit? Explain it in your own words.",
+    a: `<p>The sampler gives good y[n] = x(nT<sub>s</sub>) only if x(t) matches its operating range [y<sub>min</sub>, y<sub>max</sub>]: it must not exceed the bounds, and max|x(t)| must not be so small that distinguishable values of x(t) map to the same sample value.</p>
+        <p>Because of fading, the dynamic range of x(t) changes over time. So the AGC sits <b>between the BPF/IF mixer and the sampler</b>: a gain a scales x(t) adaptively, based on a <b>quality assessment of the samples y[n]</b> (feedback).</p>
+        <p>Goal: attenuate when too large, amplify when too small, so the average power of y[n] stays about constant.</p>`,
+    kp: ["Sampler has a limited range", "Too large: exceeds bounds; too small: values not distinguishable", "Fading changes range", "Gain a adapted by feedback from y[n]"]
+  },
+  {
+    t: "theory", src: "Lec 4 · Objective function",
+    q: "What is an objective function? What does unimodal vs. multimodal mean, and why does it matter for steepest descent?",
+    a: `<p>The <b>objective function</b> (e.g. J(x)) is the function we wish to <b>minimize or maximize</b>.</p>
+        ${ul("<b>Unimodal:</b> one minimum or maximum.", "<b>Multimodal:</b> more than one minimum or maximum, i.e. local minima/maxima besides the global one.")}
+        <p>With a multimodal J, steepest descent may, depending on the initial value, converge to a <b>local</b> minimum and fail to find the global one. In PS4 we plot the error surface J(x) to pick a suited x[0].</p>`,
+    kp: ["Function to minimize/maximize", "Unimodal: one extremum", "Multimodal: local extrema", "Result depends on initial value"]
+  },
+  {
+    t: "theory", src: "Lec 4 · Steepest descent",
+    q: "Explain the steepest-descent iteration in your own words. Why the minus sign, and what does µ do? How do you maximize instead?",
+    a: `<p><code>x[k+1] = x[k] − µ·dJ/dx|<sub>x=x[k]</sub></code></p>
+        ${ul("The derivative points toward <b>larger</b> J, so we step in the <b>opposite</b> direction (minus sign) from x[k].", "µ is a small positive <b>step size</b>: the larger µ, the farther each correction leaps ahead.", "Number of iterations until convergence depends on µ and on x[0].", "<b>Maximize:</b> flip the sign (+µ·dJ/dx), steepest ascent.", "If x converges to a limit, the derivative there is zero.")}`,
+    kp: ["Step against the derivative", "µ = step size", "Convergence depends on µ and x[0]", "Ascent: flip sign", "At limit derivative = 0"]
   },
   {
     t: "exercise", src: "Lec 4 · Steepest descent / PS4 P2",
-    q: "Minimise J(x) = x² − 2x + 1 by steepest descent with µ = 0.1, x[0] = 0. Write the update rule and compute x[1], x[2], x[3]. Where does it converge and why?",
-    a: `<p>Rule: <code>x[k+1] = x[k] − µ·dJ/dx|<sub>x[k]</sub></code>, dJ/dx = 2x − 2 ⇒ <code>x[k+1] = (1−2µ)x[k] + 2µ = 0.8x[k] + 0.2</code>.</p>
-        <p>x[1] = 0.2, x[2] = 0.36, x[3] = 0.488 … → <b>x* = 1</b> (error shrinks by factor 0.8 per step; J(1) = 0, J″ = 2 &gt; 0 so it is a minimum). At convergence the derivative is zero.</p>
-        <p>Convergence speed depends on µ and x[0]. For maximisation flip the sign (steepest ascent).</p>`,
-    kp: ["x[k+1] = x[k] − µ J'(x[k])", "0.2, 0.36, 0.488", "Converges to 1 (J' = 0, J'' > 0)", "Ascent: flip sign"]
-  },
-  {
-    t: "theory", src: "Lec 4 · Objective functions",
-    q: "What is an objective function? What are unimodal and multimodal objective functions, and what problem do local minima cause for steepest descent?",
-    a: `${ul("<b>Objective function J:</b> the function we want to minimise or maximise (its plot is the “error surface”).", "<b>Unimodal:</b> one minimum/maximum. <b>Multimodal:</b> several.", "For multimodal J, steepest descent converges to the minimum nearest (in the direction of descent) to the initial value → it may get stuck in a <b>local minimum</b> and miss the global minimum. Hence the error surface should be inspected to pick a good x[0].")}`,
-    kp: ["J is function to optimise", "Unimodal vs multimodal", "Local minima depend on initial value"]
-  },
-  {
-    t: "exercise", src: "PS4 · Problems 1–3",
-    q: "P(x) = 2x³ − 9x² + 12x + 1. (a) Find its stationary points and classify them. (b) Which starting values converge under steepest descent, and where? (c) Show one Newton step for finding the root of x² + 2x − 3 from x₀ = 2.",
-    a: `<p>(a) P′ = 6x² − 18x + 12 = 6(x−1)(x−2) = 0 ⇒ x = 1, 2. P″ = 12x − 18: P″(1) = −6 → <b>local maximum</b> (P = 6); P″(2) = 6 → <b>local minimum</b> (P = 5). The cubic is unbounded, so there is no global minimum.</p>
-        <p>(b) Descent x[k+1] = x[k] − µP′: for x₀ ∈ (1, ∞) it converges to the local minimum x = 2; for x₀ &lt; 1 the derivative is positive, it moves left and <b>diverges</b> to −∞ (x = 1 is an unstable point). The choice of x₀ is critical.</p>
-        <p>(c) Newton: x<sub>k+1</sub> = x<sub>k</sub> − P(x<sub>k</sub>)/P′(x<sub>k</sub>); P(2) = 5, P′(2) = 6 ⇒ x₁ = 2 − 5/6 = 1.167 → converges to root x* = 1 (other root −3). Newton finds <b>roots</b>; apply it to P′ to find extrema; steepest descent replaces 1/P″ by a fixed step µ.</p>`,
-    kp: ["P' = 0 at 1 and 2", "1 = max, 2 = min", "x0 matters, may diverge", "Newton: x − P/P'"]
+    q: `<p>Minimize J(x) = x² − 2x + 1 with steepest descent, µ = 0.1, x[0] = 0. Write the update rule and compute x[1], x[2]. Where does it converge? <b>What if µ = 0.5? What if µ = 1?</b></p>`,
+    a: `<p>dJ/dx = 2x − 2 ⇒ <code>x[k+1] = (1 − 2µ)x[k] + 2µ = 0.8x[k] + 0.2</code>. So x[1] = 0.2, x[2] = 0.36, x[3] = 0.488 … → <b>x = 1</b>, where the derivative is zero and J″ = 2 &gt; 0 (minimum, J(1) = 0).</p>
+        ${parabola()}
+        ${ul("<b>µ = 0.5:</b> x[k+1] = 0·x[k] + 1 ⇒ x[1] = 1, converged in one step.", "<b>µ = 1:</b> x[k+1] = −x[k] + 2 ⇒ 0, 2, 0, 2, … it jumps back and forth and never converges: the step is too large.")}`,
+    kp: ["x[k+1] = (1−2µ)x[k] + 2µ", "0.2, 0.36, 0.488 → 1", "Derivative zero, J″ > 0", "Too large µ overshoots"]
   },
   {
     t: "theory", src: "Lec 4 · Iterative AGC",
-    q: "The desired gain would be a² = Y²/avg{x²}. Why can this not be used directly, and what iterative rule replaces it?",
-    a: `<p>The DSP only sees the samples <b>y[n] = a·x[n]</b>, not x. The formula needs avg{x²} – <b>nonconstructive</b>.</p>
-        <p>Iteration: compare y²[n] with the desired power Y² and correct proportionally:</p>
-        <p><code>a[n+1] = a[n] + µ(Y² − y²[n])</code> (valid for a &gt; 0), robust version for any sign: <code>a[n+1] = a[n] + µ·sign(a[n])(Y² − y²[n])</code>.</p>
-        ${ul("y² &gt; Y² → a decreases (bigger deviation → bigger correction).", "y² &lt; Y² → a increases.", "µ small positive step size.")}`,
-    kp: ["Only y[n] visible", "a += µ(Y² − y²)", "sign(a) for robustness"]
+    q: "We want the output power of y[n] = a·x[n] to match Y². Why can't we simply compute a directly, and what iteration do we use instead?",
+    a: `<p>Matching the average power gives <code>a² = Y² / avg{x²[k]}</code>. But on the DSP side we only see samples y[n], <b>not x</b>, so this expression is <b>nonconstructive</b>: it does not permit computing a.</p>
+        <p>Instead iterate with each arriving sample: compare y²[n] with Y².</p>
+        ${ul("y²[n] &gt; Y²: decrease a.", "y²[n] &lt; Y²: increase a.", "Larger deviation ⇒ larger correction.")}
+        <p><code>a[n+1] = a[n] + µ(Y² − y²[n])</code> with small positive µ and a[n] &gt; 0.</p>`,
+    kp: ["a² = Y²/avg{x²} needs x", "We only see y[n]", "Compare y²[n] with Y²", "a[n+1] = a[n] + µ(Y² − y²[n])"]
   },
   {
-    t: "theory", src: "Lec 4 · Derivation",
-    q: "Derive the AGC update from steepest descent with the objective J₂(a) = avg{ |a|·(y²[k]/3 − Y²) }, y = a·x.",
-    a: `<p>Assume µ small so differentiation and averaging commute:</p>
-        <p><code>dJ₂/da ≈ avg{ d/da[ |a|(a²x²/3 − Y²) ] } = avg{ sign(a)(a²x² − Y²) } = avg{ sign(a)(y² − Y²) }</code></p>
-        <p>(derivative of |a|·a²/3 is sign(a)·a²; derivative of −|a|Y² is −sign(a)Y²). Steepest descent: <code>a[k+1] = a[k] − µ·avg{sign(a[k])(y²[k] − Y²)}</code>.</p>
-        <p>For N = 1 (no averaging) this is exactly the earlier design. Dropping the average works because the iteration itself acts as a <b>low-pass filter</b>.</p>`,
-    kp: ["Differentiation & averaging commute", "dJ/da = avg sign(a)(y²−Y²)", "N=1 works: iteration is itself LPF"]
+    t: "graph", src: "Lec 4 · Step size trade-off (simulation)",
+    q: "Here is the gain a[n] of the AGC for two step sizes (random input with avg{x²} = 1, Y² = 0.25, initial a = 2). Which curve is which? Where does the gain converge and what is the trade-off in µ?",
+    a: `${agcSketch()}
+        <p>Gain converges to |a| = √0.25 = <b>0.5</b> (a²·1 = Y²). Lecture: µ = 10⁻³ approaches 0.5 smoothly; a larger step size (10⁻²) gets there faster but with <b>noticeable deviation</b>.</p>
+        ${ul("Smaller µ: less deviation in a, but slower convergence.", "Larger µ: faster, but larger deviation.", "<b>Trade-off between deviation and convergence rate.</b>", "a never settles to a fixed value (x varies); only the average of y² converges to Y².")}`,
+    kp: ["Converges to 0.5 = √Y²", "Small µ: slow, smooth", "Large µ: fast, noisy", "Trade-off deviation vs rate"]
   },
   {
-    t: "exercise", src: "Lec 4 · Simulation",
-    q: "x has average power 1, desired Y² = 0.25. (a) What gain does AGC converge to? (b) What if the initial gain is a[0] = −2? (c) Compute the first two iterations for constant x[n] = 1, a[0] = 2, µ = 0.1.",
-    a: `<p>(a) avg{y²} = a²·1 = 0.25 ⇒ <b>|a| = 0.5</b> (a = 2 → +0.5).</p>
-        <p>(b) With sign(a) in the update, a stays negative and converges to <b>−0.5</b> (output polarity inverted, power correct).</p>
-        <p>(c) y = 2, y² = 4: a[1] = 2 + 0.1·(0.25 − 4) = <b>1.625</b>; y² = 2.64: a[2] = 1.625 + 0.1(0.25 − 2.64) = <b>1.386</b> … → 0.5.</p>`,
-    kp: ["|a| = sqrt(Y²/avg x²) = 0.5", "negative start → −0.5", "1.625, 1.386"]
+    t: "theory", src: "Lec 4 · Robust AGC with sign(a)",
+    q: "The lecture improves the iteration to a[n+1] = a[n] + µ·sign(a[n])·(Y² − y²[n]). Why is the sign(a) factor useful? What happens for initial a = −2?",
+    a: `<p>It allows a[n] to take <b>negative values</b> (more robust). Without it, for a &lt; 0 the update would push a the wrong way: y² too large ⇒ correction negative ⇒ a becomes <i>more</i> negative, |a| grows further.</p>
+        <p>With sign(a) the correction acts on |a|. Simulation: initial a = −2, µ = 10⁻³ ⇒ a → <b>−0.5</b>; for a = 2 it goes to +0.5. The power y² = a²x² is the same for ±a.</p>
+        <p>When a has converged on average, the correction µ·sign(a)(Y² − y²) is zero on average ⇒ avg of Y² − y² is zero (if a does not change sign): our goal.</p>`,
+    kp: ["Allows negative a", "Correction acts on |a|", "a = −2 → −0.5", "Average correction zero ⇒ power = Y²"]
   },
   {
-    t: "theory", src: "Lec 4 · Step size",
-    q: "What is the effect of the step size µ in the AGC? Why is there a trade-off, and why does a not converge to a fixed number for a random x?",
-    a: `${ul("<b>Large µ:</b> fast convergence but a large steady-state deviation of a[n] (noisy gain).", "<b>Small µ:</b> small deviation but slow convergence.", "A trade-off between deviation and convergence rate.", "Even at the perfect gain, each sample with y²[n] ≠ Y² changes a, so a[n] jitters; only the <b>average</b> of y² converges to Y² (average correction µ·sign(a)(Y² − y²) is zero).")}`,
-    kp: ["Large µ: fast, noisy", "Small µ: slow, accurate", "Average correction → 0"]
+    t: "theory", src: "Lec 4 · Objective functions J1, J2",
+    q: "How do we derive an AGC from steepest descent? Name the two objective functions of the lecture and what you get from J₂.",
+    a: `<p>Steepest descent is a generally applicable method to design <b>adaptive algorithms</b>: choose an objective function, then <code>a[k+1] = a[k] − µ·dJ/da</code>.</p>
+        ${ul("<b>J₁(a) = ¼·avg{(y²[k] − Y²)²}</b> (averaged squared error): gives a[k+1] = a[k] − µ·avg{ y²[k]/a[k] · (y²[k] − Y²) }.", "<b>J₂(a) = avg{|a|(y²[k]/3 − Y²)}</b>: derivative avg{sign(a)(y²[k] − Y²)}, so a[k+1] = a[k] − µ·avg{sign(a[k])(y²[k] − Y²)}. For N = 1 this is exactly our earlier iteration.")}
+        <p>Differentiation and averaging commute for small µ. The lecture compares the two error surfaces (J averaged over all samples for each a) and flags an <b>ill-scaled</b> objective function.</p>`,
+    kp: ["Choose objective, then steepest descent", "J₁: averaged squared error", "J₂ ⇒ sign(a)(y² − Y²)", "N = 1 gives earlier AGC", "Error surfaces compared"]
   },
   {
-    t: "graph", src: "Lec 4 · Error surface",
-    q: `Sketch the error surface J₂(a) = avg{|a|(y²/3 − Y²)} for x with power 1 and Y² = 0.25 and say where the minima are. Why is J₁(a) = ¼avg{(y² − Y²)²} “ill-scaled”?<br>` +
-      curve({
-        xmin: -1, xmax: 1, ymin: -0.12, ymax: 0.1,
-        fns: [{ f: (a) => Math.abs(a) * (a * a / 3 - 0.25), col: "#2b6cb0", label: "J₂(a)" }],
-        xticks: [[-1, "−1"], [-0.5, "−0.5"], [0, "0"], [0.5, "0.5"], [1, "1"]], note: "a"
-      }),
-    a: `<p>J₂ is <b>W-shaped, symmetric</b>: with power 1, J₂(a) = |a|(a²/3 − 0.25) has minima at a = ±0.5 and a local maximum (J = 0) at a = 0. Both minima give the desired power, the sign only inverts the signal. So AGC with sign(a) converges to +0.5 or −0.5 depending on the sign of a[0].</p>
-        <p><b>Ill-scaled:</b> J₁ is a quartic in a, so its slope varies by orders of magnitude (very flat near the minimum, very steep far away) → a single step size µ works badly. J₂ has a better-behaved gradient (sign(a)(y² − Y²)).</p>`,
-    kp: ["Minima at a = ±0.5", "Local max at a=0", "J1 has badly scaled gradient"]
+    t: "mixed", src: "Lec 4 · AGC vs. fading",
+    q: "The final AGC uses no averaging (N = 1). Why does that work, and how well does it track fading?",
+    a: `<p>Removing the average from the objective function tends to work well in practice because the <b>iterative update is itself a low-pass filter</b>: it has a similar effect as averaging over a window to compute the correction term.</p>
+        ${ul("Simulation (J₂, N = 1, µ = 10⁻², Y² = 0.5, a[0] = 1): for a fade that is <b>slow compared to the sampling period</b>, the AGC tracks adequately and the output shows no fading.", "The AGC is a special case of steepest descent without averaging.", "<b>What if the fade is fast?</b> The gain cannot follow: the lecture only claims tracking for slow fades.")}`,
+    kp: ["N = 1 is special case of J₂", "Update is a low-pass itself", "Slow fade tracked", "Output shows no fading"]
   },
   {
-    t: "theory", src: "Lec 4 / PS4 P5 · Fading",
-    q: "How does the AGC behave under amplitude fading? How fast may the fade be, and why does N = 1 work in practice?",
-    a: `${ul("AGC tracks <b>slow fades</b> (relative to the sampling period / adaptation speed): the output shows no fading.", "If the fade is faster than the adaptation (large change within a few 1/µ samples), the gain lags and the output still varies; increasing µ tracks faster but jitters more.", "Taking N = 1 (no averaging) works because the update is a low-pass filter itself.", "Only <b>flat</b> fading can be fixed with a single gain.")}
-        <p>PS4 P5: for envelopes like <code>0.75+|sin|</code>, <code>1+sin</code> (touching 0!) or <code>sin(3πn/N)</code> (zero crossings) the gain must become very large when env → 0 and can’t recover info at env = 0; for an abrupt step (ustep) the output shows a transient before a re-converges.</p>`,
-    kp: ["Slow fade tracked", "Fast fade: lag", "Env → 0 problematic", "Step: transient"]
-  },
-  {
-    t: "exercise", src: "PS4 · Problem 4 (derive)",
-    q: "Derive the steepest-descent AGC for J(a) = avg{ |y²[k] − Y²| }. Does it deliver average output power exactly Y²? How could the system be modified to fix that?",
-    a: `<p>y = a·x: d|a²x² − Y²|/da = sign(a²x² − Y²)·2a x² = sign(y² − Y²)·2y²/a ⇒</p>
-        <p><code>a[k+1] = a[k] − µ·avg{ sign(y²[k] − Y²)·y²[k]/a[k] }</code> (factor 2 absorbed into µ).</p>
-        <p>The minimiser of an <i>absolute</i> deviation matches the <b>median</b> of y², not the mean: so avg{y²} is in general ≠ Y² (depends on the distribution of x). Fix: choose the target Y² accordingly / add a calibrated scale factor after the AGC, or use the squared-error objective whose minimum is exactly mean(y²) = Y² (J₂ / J₁).</p>`,
-    kp: ["d|.|/da = sign·2y²/a", "Median vs mean", "Rescale or use squared objective"]
+    t: "mixed", src: "PS4 · Local minima & error surface",
+    q: "PS4 asks for steepest descent on J(x) = 2x³ − 9x² + 12x + 1 (and others like 1 + 2|x| + 6 sin 6x). What can go wrong, and what is the error surface good for? How does Newton's method relate?",
+    a: `<p>J is multimodal in this sense: the derivative vanishes at several points (here a local maximum and a minimum), so steepest descent finds <b>whichever minimum lies downhill from x[0]</b>. It may be a local, not the global minimum.</p>
+        ${ul("The <b>error surface</b> (plot of J(x)) lets us choose a suited initial value x[0].", "µ also matters: a small µ converges slowly (e.g. µ = 0.01 needs hundreds of iterations, Lec 4 plot).", "<b>Newton's method</b> (PS4 P1): x<sub>k+1</sub> = x<sub>k</sub> − P(x<sub>k</sub>)/P′(x<sub>k</sub>) finds roots of P; applied to P′ it finds extrema. Steepest descent is its <b>linear modification</b>, x<sub>k+1</sub> = x<sub>k</sub> − µP′(x<sub>k</sub>).")}`,
+    kp: ["Several extrema", "Result depends on x[0]", "Error surface picks x[0]", "Steepest descent = linear Newton"]
   }
 ]);
 
 add("L5", [
   {
-    t: "exercise", src: "Lec 5 · DT systems",
-    q: "What is the impulse response and why does it characterise an LTI system? Compute y = x∗h for x = ⟨1, −1⟩, h = ⟨1, 2, 1⟩.",
-    a: `<p>h[n] is the output for input δ[n]. Any x[n] = Σx[k]δ[n−k] (impulse decomposition) ⇒ by linearity and time invariance <code>y[n] = Σx[k]h[n−k] = (x∗h)[n]</code>.</p>
-        <p>y = 1·⟨1,2,1⟩ + (−1)·⟨0,1,2,1⟩ = ⟨1, 2−1, 1−2, −1⟩ = <b>⟨1, 1, −1, −1⟩</b> (length 2+3−1 = 4).</p>`,
-    kp: ["h = response to δ", "y = x∗h", "length N+M−1", "⟨1,1,−1,−1⟩"]
+    t: "theory", src: "Lec 5 · Filters in the receiver",
+    q: "Where are digital filters used in the software receiver? Name the roles.",
+    a: `<p>Lecture 5 lists the digital filters:</p>
+        ${ul("<b>Downconversion:</b> low-pass filter (after digital mixing to baseband).", "<b>Pulse matched filter:</b> correlator for pulses.", "<b>Downsampling:</b> time interpolator.", "<b>Equalizer:</b> undoes channel distortion.", "<b>Decoder:</b> correlator for frame synchronization.")}
+        <p>So filter design is needed everywhere in the DSP part of the receiver.</p>`,
+    kp: ["Downconversion LPF", "Matched filter = pulse correlator", "Downsampling = interpolator", "Equalizer, decoder"]
   },
   {
-    t: "theory", src: "Lec 5 · DFT",
-    q: "Define the DFT/iDFT and give the interpretation of the synthesis equation. What are the analysis frequencies?",
-    a: `<p><code>X[k] = Σ<sub>n=0..N−1</sub> x[n]e<sup>−j2πnk/N</sup></code>, <code>x[n] = (1/N)Σ<sub>k</sub> X[k]e<sup>j2πnk/N</sup></code>.</p>
-        ${ul("iDFT <b>synthesises</b> x as a linear combination of N harmonically related complex exponentials (columns of F⁻¹).", "k = 0: DC component; k = 1: one revolution of the unit circle over the N samples (period N); k = 2: two revolutions, …; k = N−1: N−1 periods.", "Analysis frequencies <code>f<sub>k</sub> = k·f<sub>s</sub>/N</code>, 0 ≤ k &lt; N. Matrix form: X = N·F x, x = (1/N)F⁻¹X.")}`,
-    kp: ["Sum formulas", "Harmonics", "fk = k fs/N", "X[0] = DC"]
+    t: "theory", src: "Lec 5 · DT systems",
+    q: "Why does the impulse response characterize an LTI system completely? How is the output computed?",
+    a: `<p>Every DT signal is a linear combination of delayed impulses: x[n] = Σ x[k]δ[n − k]. For an LTI system with δ[n] ↦ h[n] the <b>impulse response</b>, linearity and time invariance give</p>
+        <p><code>y[n] = Σ x[k]h[n − k] = (x ∗ h)[n]</code></p>
+        <p>Example: x = δ[n] + 2δ[n − 1] ⇒ y[n] = h[n] + 2h[n − 1]. For FIR filters the coefficients b<sub>k</sub> equal h.</p>`,
+    kp: ["Signal = sum of delayed impulses", "Output = delayed, scaled h", "y = x ∗ h", "FIR: b = h"]
+  },
+  {
+    t: "theory", src: "Lec 5 · DFT idea",
+    q: "What is the DFT / iDFT in your own words? What do X[0] and X[1] mean?",
+    a: `<p>For a finite signal of length N: <code>X[k] = Σ x[n]e<sup>−j2πnk/N</sup></code>, k = 0…N−1; inverse <code>x[n] = (1/N) Σ X[k]e<sup>j2πnk/N</sup></code>.</p>
+        <p>The iDFT <b>synthesizes the N samples as a linear combination of N harmonically-related complex exponentials</b> (the columns of F⁻¹); X[k] is the contribution of harmonic k.</p>
+        ${ul("<b>X[0]:</b> DC component (a vector of 1's, frequency 0).", "<b>X[1]:</b> first harmonic, the N samples traverse the unit circle once: period = N.", "<b>X[2]:</b> second harmonic, twice around, period N/2; the last one is the (N − 1)st harmonic.")}`,
+    kp: ["N samples ↔ N coefficients", "Sum of harmonic exponentials", "X[0] = DC", "X[k] = k-th harmonic, k circles"]
   },
   {
     t: "exercise", src: "Lec 5 · DFT resolution",
-    q: "A signal is sampled with f<sub>s</sub> = 8 kHz, N = 1024 samples. (a) Frequency resolution and total time? (b) How long must you record to resolve tones 5 Hz apart? (c) What is the time–frequency trade-off?",
-    a: `<p>(a) T = N·T<sub>s</sub> = 1024/8000 = 0.128 s; resolution <b>f<sub>s</sub>/N = 1/T = 7.8125 Hz</b>.</p>
-        <p>(b) Need 1/T ≤ 5 Hz ⇒ T ≥ 0.2 s ⇒ N ≥ 1600 samples (e.g. 2048).</p>
-        <p>(c) Frequencies between multiples of f<sub>s</sub>/N cannot be distinguished. Fine frequency resolution needs a long observation time, i.e. poor time resolution (and vice versa). Gong example: f<sub>s</sub> = 44100, N = 2<sup>15</sup>, T = 0.743 s ⇒ 1.3458 Hz.</p>`,
-    kp: ["resolution = fs/N = 1/T", "7.8125 Hz", "N ≥ 1600", "time/frequency trade-off"]
+    q: "A signal is sampled with f<sub>s</sub> = 1000 Hz, N = 100 samples. What are the analysis frequencies and the frequency resolution? A 255 Hz tone is present: what do you see? <b>What if N = 200?</b>",
+    a: `<p>T = N·T<sub>s</sub> = 100/1000 = <b>0.1 s</b>. Analysis frequencies f<sub>k</sub> = k·f<sub>s</sub>/N = <b>k·10 Hz</b>, resolution 1/T = f<sub>s</sub>/N = <b>10 Hz</b>.</p>
+        <p>255 Hz lies between multiples of f<sub>s</sub>/N, and such components are <b>indistinguishable by the DFT</b>: it is not resolved as a single clean line (lecture's wording only says indistinguishable).</p>
+        <p><b>N = 200:</b> T = 0.2 s, resolution 5 Hz: finer in frequency but we observe longer. Trade-off: the lecture's gong: f<sub>s</sub> = 44100 Hz, N = 2<sup>15</sup> ⇒ T = 0.743 s, resolution 1.3458 Hz.</p>`,
+    kp: ["f_k = k·fs/N", "Resolution = 1/T = fs/N = 10 Hz", "Between bins: indistinguishable", "Longer T ⇒ finer frequency resolution"]
   },
   {
-    t: "theory", src: "Lec 5 · Fast convolution",
-    q: "How do you compute a linear convolution of two length-N signals with the FFT? Why the zero padding?",
-    a: `<p>Convolution in time = multiplication in frequency. In Matlab: <code>X1 = fft(x1, 2N−1); X2 = fft(x2, 2N−1); y = ifft(X1.*X2)</code>.</p>
-        <p>The linear convolution has length <b>2N−1</b>; the DFT multiplication implements <i>circular</i> convolution of the DFT length. Zero padding both to ≥ 2N−1 prevents wrap-around, so the result equals the linear convolution. The FFT is the fastest known way.</p>`,
-    kp: ["Multiply DFTs", "Length 2N−1", "Zero padding avoids circular wrap", "FFT is fastest"]
+    t: "theory", src: "Lec 5 · Time vs. frequency resolution",
+    q: "What are time resolution and frequency resolution in DFT analysis, and how do they relate?",
+    a: ` ${ul("<b>Time resolution</b> = sampling period T<sub>s</sub>: the shortest interval in which we observe changes of x(t). Larger f<sub>s</sub> = 1/T<sub>s</sub> ⇒ smaller time resolution value.", "<b>Total time</b> T = N·T<sub>s</sub>.", "<b>Frequency resolution</b> = 1/T = f<sub>s</sub>/N, analysis frequencies f<sub>k</sub> = k·f<sub>s</sub>/N.")}
+        <p>Lecture: the larger the time resolution (less accurate), the smaller the frequency resolution (more accurate), and vice versa. To resolve close frequencies, observe longer (more samples).</p>`,
+    kp: ["Time resolution = Ts", "Frequency resolution = 1/T = fs/N", "Trade-off", "Longer observation ⇒ finer frequencies"]
   },
   {
-    t: "theory", src: "PS5 · Problem 1 (DFT of sinusoid)",
-    q: "x[n] = e<sup>jΩ₀n</sup>(u[n] − u[n−N]). What is its DTFT and what is the DFT? What changes for cos(Ω₀n)? What if Ω₀ is not a multiple of 2π/N?",
-    a: `<p>DTFT: <code>X(e<sup>jΩ</sup>) = e<sup>−j(Ω−Ω₀)(N−1)/2</sup>·sin(N(Ω−Ω₀)/2)/sin((Ω−Ω₀)/2)</code> – a Dirichlet (periodic sinc) kernel centred at Ω₀ with magnitude N at Ω₀ and zeros at Ω₀ + 2πm/N.</p>
-        ${ul("DFT = DTFT sampled at Ω = 2πk/N. If Ω₀ = 2πm/N, every sample except k = m hits a zero ⇒ <b>X[k] = N·δ[k−m]</b> (single line).", "cos(Ω₀n) = ½(e^{jΩ₀n} + e^{−jΩ₀n}) ⇒ two lines of height N/2 at k = m and k = N−m.", "If Ω₀ is not on the grid the samples hit the sinc side lobes: <b>spectral leakage</b>, the peak is smeared and lower than N.")}`,
-    kp: ["Dirichlet kernel, zeros at 2πm/N", "N δ[k−m]", "cos: N/2 at m and N−m", "Off-grid → leakage"]
+    t: "theory", src: "Lec 5 · Convolution by DFT / PS5 P2",
+    q: "How do you convolve two signals using the DFT? Why must you zero-pad, and to which length?",
+    a: `<p>Convolution property: <code>(x₁ ∗ x₂)[n] ↔ X₁(f)X₂(f)</code>. Multiply in frequency, transform back:</p>
+        <pre>X1 = fft(x1, 2*N-1);  X2 = fft(x2, 2*N-1);
+y = ifft(X1 .* X2);</pre>
+        ${ul("Two length-N signals have a linear convolution of length <b>2N − 1</b>; the DFTs must be zero-padded to that length.", "The lecture notes FFT is the fastest known algorithm for a linear convolution.")}`,
+    kp: ["Convolution ↔ multiplication", "fft → multiply → ifft", "Zero-pad to 2N − 1", "FFT is fast"]
   },
   {
     t: "theory", src: "Lec 5 · FIR vs IIR",
-    q: "Compare FIR and IIR filters: transfer function, impulse response, structure.",
-    a: tbl(["", "FIR", "IIR"], [
-      ["Impulse response", "finite", "infinite"],
-      ["H(z)", "Σ<sub>k=0..N</sub> b<sub>k</sub>z<sup>−k</sup> (polynomial → zeros only)", "Σb<sub>k</sub>z<sup>−k</sup> / (1 + Σ<sub>k=1..M</sub>a<sub>k</sub>z<sup>−k</sup>) (rational → poles + zeros)"],
-      ["Structure", "forward delay line (N+1 taps: N+1 multipliers, N adders, N registers); coefficients b = h", "forward + feedback delay line (direct form 2, M poles)"],
-      ["Design", "Parks–McClellan: firpm / remez", "bilinear transform: butter, cheby1, cheby2, ellip"],
-      ["Typical", "many taps, delay, easy / linear phase possible", "few coefficients for sharp edges, nonlinear phase"]
-    ]),
-    kp: ["finite vs infinite", "polynomial vs rational", "feedback", "firpm vs butter/ellip"]
+    q: "What is the difference between FIR and IIR filters? What are taps and poles?",
+    a: `${ul("<b>FIR</b> (finite impulse response): transfer function a polynomial, <code>H(z) = Σ<sub>k=0..N</sub> b<sub>k</sub>z<sup>−k</sup></code>; N + 1 = number of taps of the forward delay line. b<sub>k</sub> = h[k].", "<b>IIR</b> (infinite impulse response): a rational polynomial, <code>H(z) = Σb<sub>k</sub>z<sup>−k</sup> / (1 + Σ<sub>k=1..M</sub> a<sub>k</sub>z<sup>−k</sup>)</code>; M = number of poles = number of taps of the <b>feedback</b> delay line.")}
+        <p>Filter types: low-pass, high-pass, band-pass, band-stop (notch). A real filter has passband, transition band and stopband with ripples δ₁, δ₂, not the ideal brick wall.</p>`,
+    kp: ["FIR: polynomial, finite h", "IIR: rational, feedback poles", "Taps = delay-line taps", "Real filter has transition band"]
   },
   {
-    t: "exercise", src: "Lec 5 · firpm",
-    q: "Explain b = firpm(N, F, A). Give the call for a 40-tap band-pass filter with passband 0.26π…0.74π and 0.02π wide transitions. What is the cost of more taps?",
-    a: `<p><b>N</b> = order (N+1 taps, b(k+1) = b<sub>k</sub> = h[k]). <b>F</b> = band edges (normalised, 1 ≙ π = f<sub>s</sub>/2), <b>A</b> = desired amplitude at those edges (pairs define each band). Parks–McClellan minimises the <b>maximum error</b> in pass- and stopband (equiripple).</p>
-        <pre>N = 39;  F = [0 0.24 0.26 0.74 0.76 1];  A = [0 0 1 1 0 0];  b = firpm(N,F,A);</pre>
-        <p>More taps ⇒ better fit to the specs (sharper transitions) but more multipliers/adders/registers and a <b>larger delay (≈ N/2 samples)</b>.</p>`,
-    kp: ["N+1 taps", "F, A band-edge vectors", "Minimises max error", "Cost: computation + delay"]
+    t: "graph", src: "Lec 5 · FIR design with firpm",
+    q: "Explain b = firpm(N, F, A) with the 40-tap band-pass example F = [0 .24 .26 .74 .76 1], A = [0 0 1 1 0 0]. What does it minimize? <b>What if we want the cutoff 200 Hz for f<sub>s</sub> = 1000 Hz?</b>",
+    a: `${bandSpec()}
+        ${ul("firpm (Parks-McClellan) returns the N + 1 coefficients b<sub>k</sub> = h of an FIR filter; it <b>minimizes the maximum error</b> in passband and stopband.", "F: band edges (normalized, 1 ≙ π); A: desired amplitude at these edges. Here: stop below 0.24, pass 0.26–0.74, stop above 0.76; 0.24–0.26 and 0.74–0.76 are transition bands. 40 taps ⇒ N = 39.", "<b>Normalization:</b> 1 ≙ π ≙ f<sub>s</sub>/2 = 500 Hz, so 200 Hz ↔ Ω = 0.4 (this follows from the normalization, not stated for this case).")}`,
+    kp: ["Parks-McClellan", "Minimizes max passband/stopband error", "F = band edges, A = amplitudes", "N = taps − 1", "1 ≙ π"]
   },
   {
-    t: "exercise", src: "PS5 · Problems 4/5",
-    q: "(a) Design a low-pass FIR with f<sub>c</sub> = 200 Hz and filter x = cos(2π100t) + cos(2π300t). (b) Band-pass [200, 400] Hz and filter x = cos(2π100t) + cos(2π300t) + cos(2π500t). Assume f<sub>s</sub> = 1 kHz. Which components survive?",
-    a: `<p>Normalised frequency = f/(f<sub>s</sub>/2) = f/500.</p>
-        <pre>% (a) LPF
-b = firpm(40, [0 0.3 0.5 1], [1 1 0 0]);   % pass ≤150 Hz, stop ≥250 Hz
-% (b) BPF
-b = firpm(60, [0 0.3 0.4 0.8 0.9 1], [0 0 1 1 0 0]);  % pass 200–400</pre>
-        ${ul("(a) 100 Hz passes (gain ≈ 1, delayed by N/2 samples), 300 Hz is removed.", "(b) only 300 Hz survives; 100 and 500 Hz are in the stopbands.")}
-        <p>Always leave a transition band between pass and stopband; the sampling rate must satisfy f<sub>s</sub> &gt; 2·(highest frequency).</p>`,
-    kp: ["Normalise by fs/2", "Transition bands", "100 Hz survives (LPF)", "300 Hz survives (BPF)"]
+    t: "mixed", src: "Lec 5 · Number of taps",
+    q: "What happens if we use 20, 40, or 160 taps for the band-pass filter? Why not always take many taps?",
+    a: `<p>The larger N, the <b>better the fit</b> to the design specs. The 20-tap example fits worst; 160 taps fits best (lecture plots, N = 19, 39, 159).</p>
+        <p>The price: an (N + 1)-tap FIR filter needs <b>N + 1 multipliers, N adders, N registers</b>, so the computational cost grows, and the <b>delay</b> of the processed signal grows as well.</p>
+        <p><b>What if we add a narrow notch at 0.6π</b> (F = […0.59 0.595 0.605 0.61…], A = […1 1 0 0 1 1…])? With 60 taps it is barely visible; with 180 taps (N = 179) it shows. A sharper requirement costs more taps.</p>`,
+    kp: ["More taps: better fit", "Cost: N+1 mult., N adders, N registers", "More taps: more delay", "Notch at 0.6π needs 180 taps"]
   },
   {
-    t: "graph", src: "Lec 5 · Filter specification",
-    q: `Describe the magnitude response specification of a practical low-pass filter (passband, transition band, stopband, ripples δ₁, δ₂) compared to the ideal.<br>` +
-      curve({
-        xmin: 0, xmax: 1, ymin: 0, ymax: 1.3,
-        fns: [{ f: (w) => (w < 0.4 ? 1 + 0.06 * Math.cos(w * 60) : w < 0.6 ? 1 - (w - 0.4) / 0.2 : 0.05 * Math.abs(Math.cos(w * 50))), col: "#2b6cb0", label: "real" },
-        { f: (w) => (w < 0.5 ? 1 : 0), col: "#aaa", label: "ideal" }],
-        xticks: [[0, "0"], [0.4, "ω₁"], [0.6, "ω₂"], [1, "π"]], note: "|H| vs normalised frequency"
-      }),
-    a: ul("<b>Passband</b> (0…ω₁): gain 1 ± δ₁ (ripple).", "<b>Transition band</b> (ω₁…ω₂): gain falls from pass to stop – an ideal brick-wall is unrealisable; narrower transition ⇒ more taps/higher order.", "<b>Stopband</b> (ω₂…π): gain ≤ δ₂ (attenuation).", "Common types: LP, HP, BP, band-stop (notch).", "Parks–McClellan minimises the maximum of the weighted δ errors."),
-    kp: ["Passband ripple", "Transition band", "Stopband attenuation", "Ideal brick-wall"]
-  },
-  {
-    t: "theory", src: "Lec 5 · IIR types",
-    q: "Name the IIR design methods in the signal package and what distinguishes them (Butterworth, Chebyshev I/II, Cauer).",
-    a: tbl(["Filter", "function", "property"], [
-      ["Butterworth", "butter(N, Ωc)", "maximally flat passband, no ripple, slow roll-off"],
-      ["Chebyshev I", "cheby1(N, Rp, Ωc)", "ripple in <b>passband</b> (Rp dB), steeper roll-off"],
-      ["Chebyshev II", "cheby2(N, Rs, Ωc)", "ripple in <b>stopband</b> (Rs dB attenuation), flat passband"],
-      ["Cauer / elliptic", "ellip(N, Rp, Rs, Ωc)", "ripple in <b>both</b> bands, sharpest transition for a given order"]
-    ]) + "<p>Based on the bilinear transformation; direct form 2 with feedback coefficients a<sub>k</sub> and feed-forward b<sub>k</sub>. Example: [b,a] = butter(5, 0.6) – 5th-order LPF with Ω<sub>c</sub> = 0.6π.</p>",
-    kp: ["Butterworth flat", "Cheby1 passband ripple", "Cheby2 stopband ripple", "Elliptic both"]
-  },
-  {
-    t: "exercise", src: "PS5 · Problem 7 (notch)",
-    q: "Design a 2nd-order IIR notch that stops f₀ = 300 Hz at f<sub>s</sub> = 1 kHz. Place poles/zeros and give coefficients (r = 0.95). Which components of cos(2π280t) + cos(2π300t) + cos(2π320t) pass?",
-    a: `<p>Ω₀ = 2π·300/1000 = 0.6π. <b>Zeros on the unit circle</b> at e<sup>±jΩ₀</sup> (kill Ω₀ exactly); <b>poles just inside</b> at r·e<sup>±jΩ₀</sup> (cancel the zeros’ effect away from Ω₀ so the notch is narrow).</p>
-        <p><code>H(z) = (1 − 2cosΩ₀ z⁻¹ + z⁻²)/(1 − 2r cosΩ₀ z⁻¹ + r²z⁻²)</code>, cos(0.6π) = −0.309:</p>
-        <pre>b = [1  0.618  1];     a = [1  0.5871  0.9025];</pre>
-        <p>280 and 320 Hz pass (≈ gain 1, slightly attenuated close to the notch), 300 Hz is removed. r closer to 1 ⇒ narrower notch but longer transient. Alternatives: butter / cheby1 / ellip with 'stop' option.</p>`,
-    kp: ["Zeros on unit circle at ±Ω0", "Poles at radius r < 1", "b = [1 −2cosΩ0 1]", "300 Hz removed"]
-  },
-  {
-    t: "exercise", src: "PS5 · Problem 8 (DC removal)",
-    q: "Design a DC removal filter and say what it does to x = 1 + cos(2π100t). Where are its pole and zero?",
-    a: `<p>A high-pass with a <b>zero at z = 1</b> (Ω = 0 → DC is annihilated) and a <b>pole just inside the unit circle at z = r ≈ 0.99</b> (so the notch is very narrow and other frequencies are nearly untouched):</p>
-        <p><code>H(z) = (1 − z⁻¹)/(1 − r z⁻¹)</code> → <code>y[n] = x[n] − x[n−1] + r y[n−1]</code>; b = [1 −1], a = [1 −0.99].</p>
-        <p>Output: the constant 1 is removed (after a short transient), cos(2π100t) passes with gain ≈ 1 (slight phase change).</p>`,
-    kp: ["Zero at z = 1", "Pole at r ≈ 1", "y = x − x[n−1] + r y[n−1]", "DC removed, tone stays"]
+    t: "theory", src: "Lec 5 · IIR design",
+    q: "Which IIR design functions exist, and how do the four examples (5th order, Ω<sub>c</sub> = 0.6π) differ? Describe the structure.",
+    a: `<p>Designed via the <b>bilinear transformation</b> (signal package):</p>
+        ${ul("<b>Butterworth:</b> butter(5, 0.6): order and cutoff only.", "<b>Chebyshev 1:</b> cheby1(5, 10, 0.6): 10 dB passband ripple.", "<b>Chebyshev 2:</b> cheby2(5, 40, 0.6): 40 dB stopband attenuation.", "<b>Cauer:</b> ellip(5, 10, 40, 0.6): both 10 dB passband ripple and 40 dB stopband attenuation.")}
+        <p>Structure: direct form 2, an Nth-order IIR with feedforward taps b<sub>k</sub>, feedback taps −a<sub>k</sub> sharing one delay line. In PS5 the same functions are used for the notch filter at 300 Hz.</p>`,
+    kp: ["Bilinear transformation", "butter / cheby1 / cheby2 / ellip", "Passband ripple vs stopband attenuation", "Direct form 2"]
   }
 ]);

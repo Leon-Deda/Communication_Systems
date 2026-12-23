@@ -1,216 +1,187 @@
-/* Lecture 2 and Lecture 3 (+PS3) */
+/* Lecture 2 and Lecture 3 (+PS3) — oral-exam style */
+const amPlot = () => {
+  // y(t) = (x(t)+A)cos(2π fc t) with x = cos(2πt), A = 0.5 < max|x|
+  const W = 520, H = 160, X = (t) => 30 + t * 470, Y = (v) => 80 - v * 45;
+  let y = "", env = "", env2 = "";
+  for (let i = 0; i <= 800; i++) {
+    const t = i / 800, a = Math.cos(2 * Math.PI * t) + 0.5;
+    y += (i ? "L" : "M") + X(t).toFixed(1) + "," + Y(a * Math.cos(2 * Math.PI * 25 * t)).toFixed(1);
+    env += (i ? "L" : "M") + X(t).toFixed(1) + "," + Y(a).toFixed(1);
+    env2 += (i ? "L" : "M") + X(t).toFixed(1) + "," + Y(-a).toFixed(1);
+  }
+  return `<svg class="fig" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><line x1="30" y1="80" x2="500" y2="80" stroke="#999" stroke-dasharray="3"/><path d="${y}" fill="none" stroke="#2b6cb0" stroke-width="1"/><path d="${env}" fill="none" stroke="#c05621" stroke-width="2" stroke-dasharray="5 3"/><path d="${env2}" fill="none" stroke="#c05621" stroke-width="2" stroke-dasharray="5 3"/><text x="${W / 2}" y="${H - 6}" font-size="11" text-anchor="middle">y(t) = (x(t) + A) cos(2πf_c t) with x(t) = cos(2πt), A = 0.5 (dashed = ±(x + A))</text></svg>`;
+};
+
 add("L2", [
   {
-    t: "theory", src: "Lec 2 · Channel corruption",
-    q: "Name the five typical kinds of channel corruption and, for each one, the fix that can be applied at the receiver using linear systems.",
-    a: tbl(["Corruption", "Source", "Receiver fix"], [
-      ["Interfering users", "adjacent FDM users", "band-pass filter (BPF)"],
-      ["Broadband noise", "omnipresent background noise", "BPF"],
-      ["Narrowband noise", "nearby systems, harmonics of channel nonlinearities", "BPF + tuned notch filter"],
-      ["Multipath echos", "reflections → paths of different length", "equalizer"],
-      ["Fading", "Tx / Rx / interferers move", "AGC (flat) or adaptive equalizer (frequency selective)"]
-    ]) + "<p>Key idea: fixing the problem matters more than locating its exact source (“if it looks like a duck…”).</p>",
-    kp: ["All 5 corruptions named", "BPF for users + broadband noise", "Notch for narrowband", "Equalizer for multipath", "AGC / adaptive EQ for fading"]
+    t: "theory", src: "Lec 2 · Idealized radio system / channel corruption",
+    q: `<p>What is the “idealized radio system” and which kinds of <b>channel corruption</b> does the lecture list? For each, what is the fix at the receiver?</p>`,
+    a: `<p>The idealized radio system is a <b>metaphor</b>: we study well-defined problems, whereas in a real radio the source of a problem may not even be known. More important than locating the source is <b>fixing</b> it (“if it looks like a duck…”).</p>
+        ${tbl(["Corruption", "Fix"], [["Interfering users", "BPF"], ["Broadband noise", "BPF"], ["Narrowband noise", "BPF and notch filter"], ["Multipath echos", "equalizer"], ["Fading", "AGC and adaptive equalizer"]])}`,
+    kp: ["Idealized system = metaphor for well-defined problems", "Fixing matters more than locating", "BPF: users, broadband noise", "Notch: narrowband noise", "Equalizer / AGC: multipath, fading"]
   },
   {
-    t: "theory", src: "Lec 2 · Broadband noise",
-    q: "Why does a band-pass filter improve the SNR although it cannot remove the noise inside the signal band? How is SNR defined for sampled signals?",
-    a: `<p>SNR = average power of x / average power of n, i.e. <code>SNR = (1/K Σ|x[k]|²) / (1/K Σ|n[k]|²)</code>.</p>
-        <p>Noise is spread over all frequencies. The BPF <b>keeps the signal power</b> (signal lives in the passband) but <b>throws away the noise power outside the band</b>, so average noise power drops → SNR rises (lecture demo: 7.9 → 61.6). The in-band noise remains and must be tolerated; it is handled later by the decider.</p>`,
-    kp: ["SNR = signal power / noise power", "Signal power retained", "Out-of-band noise removed", "In-band noise stays (decider handles it)"]
+    t: "theory", src: "Lec 2 · Broadband noise / SNR",
+    q: `<p>Why does a bandpass filter improve the SNR even though it cannot remove the noise inside the signal band? <b>What is the SNR?</b></p>`,
+    a: `<p>SNR = average power of x(t) / average power of n(t); for samples <code>(1/K Σ|x[k]|²) / (1/K Σ|n[k]|²)</code>.</p>
+        <p>Background noise is omnipresent in frequency. The BPF <b>retains the signal power</b> but <b>suppresses the out-of-band noise</b>, so the average noise power falls and the SNR rises (improvesnr.m: 7.9 → 61.6). The in-band noise must be tolerated and can be handled e.g. by the decider module. The same holds for interfering users: out-of-band spectra are suppressed, in-band spillover stays.</p>`,
+    kp: ["SNR = signal power / noise power", "BPF keeps signal power", "Out-of-band noise suppressed", "In-band part tolerated, decider handles it"]
   },
   {
     t: "theory", src: "Lec 2 · Narrowband noise",
-    q: "A narrowband interferer sits inside the signal band. Which two filters do you use and what is the side effect?",
-    a: `<p>A broad <b>BPF</b> removes everything outside the band, and a <b>tuned notch filter</b> removes the narrowband interferer inside the band.</p>
-        <p><b>Side effect:</b> the notch also removes a small piece of the wanted signal spectrum around the notch frequency, i.e. the signal is modified too.</p>`,
-    kp: ["BPF + notch", "Notch tuned to the interferer frequency", "Notch also distorts the signal"]
+    q: `<p>A narrowband interferer lies <b>inside</b> the signal band. Where does it come from, and how do you deal with it? What is the price?</p>`,
+    a: `<p>Sources: nearby systems using the same signal band, harmonics created by channel nonlinearities, etc.</p>
+        <p>Fix: a broadband <b>BPF</b> suppresses the out-of-band noise, and a <b>tuned notch filter</b> suppresses the in-band portion at the interferer’s frequency.</p>
+        <p>Price: <b>the signal is modified by the notch filter too</b> — a small part of its spectrum is removed along with the interferer.</p>`,
+    kp: ["Nearby systems, nonlinearity harmonics", "BPF + tuned notch", "Notch must be tuned to the interferer", "Signal is modified by the notch too"]
   },
   {
-    t: "graph", src: "Lec 2 · Multipath / equalization",
-    q: `Multipath: y(t) = a₁x(t−Δ₁) + a₂x(t−Δ₂) + … How is such a channel modelled and how does the receiver undo it? Explain the four spectra in the sketch.<br>` +
-      spec({
-        xmin: -3, xmax: 3, ticks: [[-1, "−fB"], [0, "0"], [1, "fB"]],
-        bands: [{ shape: "rect", from: -1, to: 1, h: 0.6, col: "#2b6cb0", label: "|X|" },
-        { shape: "tri", c: 0, w: 2.5, h: 1, col: "#c05621", label: "|H| (dips at some f)" }],
-        note: "transmitted spectrum |X(f)| and channel |H(f)|"
-      }),
-    a: `<p>The channel is a <b>linear filter</b> (FIR): the echoes are scaled, delayed copies of x(t), so <code>Y(f) = H(f)·X(f)</code> – some frequencies are boosted, others attenuated.</p>
-        <p><b>Fix (equalization):</b> shape the receiver BPF so that its passband <b>inverts the channel frequency response</b>: <code>G(f) ≈ 1/H(f)</code> in the band. Then <code>G·H·X ≈ X</code> and the transmitted spectrum is recovered.</p>
-        ${ul("|H(f)|: channel response", "|X(f)|: transmitted band", "|H X|: distorted received band", "|G H X|: after the shaped BPF – undistorted")}`,
-    kp: ["Channel = linear filter H(f)", "Received spectrum H·X", "BPF shaped as inverse of H", "G·H·X ≈ X"]
+    t: "graph", src: "Lec 2 · Multipath interference / equalization",
+    q: `<p>Explain multipath interference and its fix using the plot below. What does the receiver BPF have to look like?</p>
+        ${curve({ xmin: 0, xmax: 1, ymin: 0, ymax: 2.6, fns: [{ f: (x) => 1.2 - 0.8 * x, col: "#c05621", label: "|H(f)| channel" }, { f: (x) => 1 / (1.2 - 0.8 * x), col: "#2b6cb0", label: "|G(f)| receiver BPF" }, { f: () => 1, col: "#2f855a", label: "|G·H| flat" }], xticks: [[0, "f₀"], [1, "f₀+f_B"]], note: "idealized sketch: shaped passband inverts the channel" })}`,
+    a: `<p>Reflections create paths of different length, so the received signal is scaled and delayed copies of the transmitted one: <code>y(t) = a₁x(t−Δ₁) + … + a<sub>N</sub>x(t−Δ<sub>N</sub>)</code>.</p>
+        <p>We model the channel as a <b>linear filter</b> H(f): the received band |H·X| is distorted.</p>
+        <p>Fix: <b>shape the passband of the receiver BPF to invert the channel’s frequency response</b>, |G(f)| ≈ 1/|H(f)|. Then |G·H·X| recovers the transmitted spectrum. This is <b>equalization</b>.</p>`,
+    kp: ["Scaled, delayed echo copies", "Channel = linear filter H(f)", "BPF shaped to invert H(f)", "Called equalization"]
   },
   {
     t: "theory", src: "Lec 2 · Fading",
-    q: "What is fading and when do you use AGC versus an adaptive equalizer?",
-    a: `<p>Fading = time-varying gain caused by moving transmitter, receiver or interferers.</p>
-        ${ul("If <b>all frequencies are attenuated equally</b> (flat fading): <b>AGC</b> – a quality assessment adapts a single gain a so that y[n] = a·x[n] keeps constant power.", "If fading is <b>frequency selective</b> (different frequencies fade differently): an <b>adaptive equalizer</b>.")}`,
-    kp: ["Time-varying gain", "Flat → AGC", "Frequency selective → adaptive equalizer"]
+    q: `<p>What causes fading and what do you do about it? <b>What if</b> the fading affects all frequencies equally vs. only some frequencies?</p>`,
+    a: `<p>Source: transmitter, receiver and interferers <b>change position</b>, so the channel gain changes over time.</p>
+        <ul><li>If <b>all frequencies are equally affected</b> (flat fading, just a gain a): <b>AGC</b> — a gain adjusted using a quality assessment of the output.</li>
+        <li>If fading is <b>frequency selective</b>: <b>adaptive equalization</b>.</li></ul>`,
+    kp: ["Tx / Rx / interferers move", "Flat → AGC", "Frequency selective → adaptive equalizer", "Gain adapted via quality assessment"]
   },
   {
     t: "graph", src: "Lec 2 · AM with large carrier",
-    q: `Amplitude modulation with large carrier: y(t) = x(t)cos(2πf<sub>c</sub>t) + A·cos(2πf<sub>c</sub>t). Explain every component of this spectrum and state the condition on A.<br>` +
-      spec({
-        xmin: -4, xmax: 4, ticks: [[-3, "−fc"], [0, "0"], [3, "fc"]],
-        bands: [{ shape: "tri", c: -3, w: 0.8, h: 0.5, col: "#2b6cb0", label: "½X(f+fc)" },
-        { shape: "tri", c: 3, w: 0.8, h: 0.5, col: "#2b6cb0", label: "½X(f−fc)" },
-        { shape: "imp", c: -3, h: 0.95, col: "#c53030", label: "" },
-        { shape: "imp", c: 3, h: 0.95, col: "#c53030", label: "Ac/2 carrier" }],
-        note: "|Y(f)|"
-      }),
-    a: `<p><code>Y(f) = ½[X(f−f<sub>c</sub>) + X(f+f<sub>c</sub>)] + (A/2)[δ(f−f<sub>c</sub>) + δ(f+f<sub>c</sub>)]</code></p>
-        ${ul("Two copies of the baseband spectrum X(f) shifted to ±f<sub>c</sub>, scaled by ½ (blue).", "Two impulses at ±f<sub>c</sub> = the added large carrier (red).", "Bandwidth doubles: baseband 2f<sub>B</sub> → 4f<sub>B</sub> double-sided.", "<b>Condition: A &gt; max|x(t)|</b> – then the envelope of y(t) has the same shape as x(t) (A = 1.5 ok, A = 0.5 over-modulates and the envelope is distorted).")}`,
-    kp: ["Shifted copies ½X(f±fc)", "Carrier impulses", "A > max|x(t)| (envelope shape)", "Bandwidth doubles"]
+    q: `<p>AM with large carrier: y(t) = x(t)cos(2πf<sub>c</sub>t) + A cos(2πf<sub>c</sub>t). <b>What’s wrong in the plot below, and how do you fix it?</b> Why is the carrier added at all?</p>
+        ${amPlot()}`,
+    a: `<p>Here A = 0.5 &lt; max|x(t)|: x(t)+A becomes negative, so the envelope of y(t) <b>no longer has the shape of x(t)</b> (it shows |x+A|, with phase flips). <b>Fix: A &gt; max|x(t)|</b> (the lecture shows A = 1.5: envelope of y has the same shape as x).</p>
+        <p>Why add the carrier? It <b>simplifies demodulation</b> at the receiver (envelope detection). The disadvantage: <b>transmit power spent on the large carrier</b>.</p>
+        <p>Spectrum: Y(f) = ½(X(f−f<sub>c</sub>)+X(f+f<sub>c</sub>)) + (A<sub>c</sub>/2)(δ(f−f<sub>c</sub>)+δ(f+f<sub>c</sub>)).</p>`,
+    kp: ["A > max|x(t)| required", "Else envelope ≠ x(t)", "Large carrier simplifies demodulation", "Cost: transmit power for carrier"]
   },
   {
     t: "theory", src: "Lec 2 · Envelope detection",
-    q: "How does the receiver demodulate AM with a large carrier? Why is this receiver simple? What conditions are needed on f<sub>c</sub> and the LPF cutoff? What is the drawback?",
-    a: `<p><b>Envelope detector:</b> absolute value |·| followed by a low-pass filter. <code>|y| = (x+A)|cos(2πf<sub>c</sub>t)|</code>; |cos| has spectral lines at even multiples of f<sub>c</sub>, so X(f)+Aδ(f) is replicated at 0, ±2f<sub>c</sub>, … and the LPF keeps the copy at 0 → x(t)+A (DC removed afterwards).</p>
-        ${ul("<b>Simple</b> because neither transmitter frequency nor phase has to be known exactly (no synchronisation).", "Conditions: <b>f<sub>c</sub> &gt; 2f<sub>B</sub></b> and <b>f<sub>B</sub> &lt; f<sub>lp</sub> &lt; f<sub>c</sub> − f<sub>B</sub></b>.", "An M-tap FIR LPF adds a delay of M/2 samples.", "<b>Drawback:</b> large power is wasted on the carrier at the transmitter.")}`,
-    kp: ["|·| + LPF", "No frequency/phase sync needed", "fB < flp < fc − fB", "Carrier wastes power"]
+    q: `<p>Explain envelope detection: block diagram, why it works, and the condition on the LPF. Why is it attractive?</p>`,
+    a: `<p>Blocks: <b>|·|</b> followed by an <b>LPF</b>. Received y(t) = (x(t)+A)cos(2πf<sub>c</sub>t) ⇒ |y| = (x+A)|cos(2πf<sub>c</sub>t)|.</p>
+        <p>In frequency: |cos| has impulses at <b>even integer multiples of f<sub>c</sub></b>, so the convolution replicates X(f)+Aδ(f) there. The LPF keeps the baseband copy ⇒ x(t)+A. Needs <b>f<sub>c</sub> &gt; 2f<sub>B</sub></b> and cutoff <b>f<sub>B</sub> &lt; f<sub>lp</sub> &lt; f<sub>c</sub> − f<sub>B</sub></b>. An M-tap FIR LPF adds a delay of M/2 samples.</p>
+        <p>Attractive: <b>neither transmitter frequency nor phase must be known exactly</b>.</p>`,
+    kp: ["|·| then LPF", "|cos| replicas at even multiples of fc", "f_B < f_lp < f_c − f_B", "No frequency/phase knowledge needed"]
   },
   {
-    t: "theory", src: "Lec 2 · Suppressed-carrier AM",
-    q: "Describe ideal demodulation of AM with suppressed carrier y(t) = x(t)cos(2πf<sub>c</sub>t) and derive the output of the mixer.",
-    a: `<p>Mix again with the carrier: <code>x<sub>r</sub>(t) = y(t)cos(2πf<sub>c</sub>t) = ½x(t)(1 + cos(4πf<sub>c</sub>t))</code>.</p>
-        <p>The double-frequency term at 2f<sub>c</sub> is removed by the LPF, leaving <b>x(t)/2</b>. It saves transmit power but needs a receiver oscillator with the <b>exact</b> carrier frequency and phase – which is not available in practice.</p>`,
-    kp: ["Mix with same carrier", "½x(1+cos 4πfct)", "LPF removes 2fc → x/2", "Needs synchronised carrier"]
+    t: "theory", src: "Lec 2 · AM with suppressed carrier",
+    q: `<p>Explain suppressed-carrier AM: transmitter, ideal receiver, and <b>why the LPF is needed</b>.</p>`,
+    a: `<p>Tx: y(t) = x(t)cos(2πf<sub>c</sub>t) (mixer shifts the spectrum to f<sub>c</sub>; no carrier transmitted, so no carrier power wasted).</p>
+        <p>Ideal Rx: mix again with the same carrier:
+        <code>x<sub>r</sub> = y·cos(2πf<sub>c</sub>t) = ½x(t)(1 + cos(4πf<sub>c</sub>t))</code>.</p>
+        <p>The cos(4πf<sub>c</sub>t) term is a <b>double-frequency component</b> (replicas at ±2f<sub>c</sub>); the <b>LPF removes it</b> and recovers x(t)/2.</p>
+        <p>“Ideal” = receiver carrier has exactly the transmitter’s frequency and phase.</p>`,
+    kp: ["Tx: x(t)·cos(2πfc t)", "Rx: mix with same carrier", "½x(1 + cos 4πfc t)", "LPF removes double-frequency term", "Needs exact frequency and phase"]
   },
   {
-    t: "exercise", src: "Lec 2 · Phase offset",
-    q: `Suppressed-carrier receiver with phase offset φ (frequency exact). What is the recovered signal? Fill in the amplitude factor for φ = 0, 60°, 90°, 180°.`,
-    a: `<p><code>x<sub>r</sub>(t) ≈ ½·x(t)·cos φ</code> (the double-frequency terms are filtered).</p>` +
-      tbl(["φ", "cos φ", "x<sub>r</sub>"], [["0", "1", "½x"], ["60°", "0.5", "¼x"], ["90° (π/2)", "0", "<b>0 – signal vanishes</b>"], ["180°", "−1", "−½x (polarity flipped)"]]) +
-      "<p>Phase offset typically comes from channel delay (which also varies dynamically).</p>",
-    kp: ["xr ≈ ½ x cos φ", "φ = π/2 → vanishes", "φ = π → sign flip"]
+    t: "exercise", src: "Lec 2 · Desynchronization (what if)",
+    q: `<p><b>What if</b> the receiver carrier is off? (a) Phase shift φ = 60° and φ = 90°, frequency exact. (b) Phase exact, but frequency offset γ = 0.5 % of f<sub>c</sub> with f<sub>c</sub> = 1 MHz. What is x<sub>r</sub>(t) in each case?</p>`,
+    a: `<p><b>(a) Phase shift:</b> x<sub>r</sub> ≈ ½x(t)cos φ. φ = 60° ⇒ cos = ½ ⇒ x<sub>r</sub> ≈ ¼x(t), just weaker. φ = 90° ⇒ cos = 0 ⇒ <b>x<sub>r</sub> = 0, the signal vanishes</b>. Phase shift typically comes from (varying) channel delay.</p>
+        <p><b>(b) Frequency offset:</b> γ = 0.005·1 MHz = 5 kHz. x<sub>r</sub> ≈ ½x(t)cos(2πγt): the message is modulated by a 5 kHz cosine (period 1/γ = 200 µs) and <b>vanishes periodically</b>.</p>
+        <p>Even a small offset makes x(t) unrecoverable whenever cos(2πγt) ≈ 0 ⇒ carrier recovery needed (Lec 8).</p>`,
+    kp: ["Phase: x_r ≈ ½x cos φ", "φ = 90° ⇒ 0", "Offset: x_r ≈ ½x cos(2πγt)", "γ = 5 kHz, period 200 µs", "Needs synchronization"]
   },
   {
-    t: "exercise", src: "Lec 2 · Frequency offset",
-    q: "The receiver carrier is f<sub>c</sub> + γ (phase 0). (a) What is the demodulated signal? (b) For f<sub>c</sub> = 1 MHz and γ = 0.5 % of f<sub>c</sub>, how often does the output vanish?",
-    a: `<p>(a) <code>X<sub>r</sub>(f) ≈ ¼[X(f−γ) + X(f+γ)]</code> ⇒ <code>x<sub>r</sub>(t) ≈ ½x(t)cos(2πγt)</code>: the message is <b>multiplied by a slowly oscillating cosine</b>, so even a small γ makes x(t) unrecoverable whenever cos(2πγt) ≈ 0.</p>
-        <p>(b) γ = 0.005 · 1 MHz = 5 kHz. cos(2πγt) has period 1/γ = 200 µs and is zero twice per period, i.e. every 100 µs.</p>`,
-    kp: ["xr ≈ ½ x cos(2πγt)", "Small γ is enough to destroy signal", "γ = 5 kHz → period 200 µs"]
-  },
-  {
-    t: "theory", src: "Lec 2 · Bandwidth",
-    q: "Does AM use bandwidth efficiently? What are two remedies?",
-    a: `<p>No. Mixing with a carrier <b>doubles</b> the bandwidth: baseband bandwidth 2f<sub>B</sub> (double-sided) becomes 4f<sub>B</sub> after double-sideband modulation, because both sidebands around ±f<sub>c</sub> carry the same information (real x ⇒ symmetric spectrum).</p>
-        ${ul("<b>Single-sideband</b> modulation (analog communication).", "<b>Quadrature modulation / QAM</b> (digital communication): send two signals in the same band.")}`,
-    kp: ["Bandwidth doubles", "SSB", "QAM"]
-  },
-  {
-    t: "theory", src: "Lec 2 · Quadrature modulation",
-    q: "Write the QAM transmit signal and show how the receiver separates x₁ and x₂. What happens with frequency offset and phase shift?",
-    a: `<p>Transmit: <code>y(t) = x₁(t)cos(2πf<sub>c</sub>t) − x₂(t)sin(2πf<sub>c</sub>t)</code> – two signals share the same band (cos and sin are orthogonal).</p>
-        ${ul("Mix with cos then LPF: <code>x₁ᵣ = LPF{y·cos} = ½x₁</code> (the sin·cos term sits at 2f<sub>c</sub> and is filtered).", "Mix with sin then LPF: <code>x₂ᵣ = LPF{y·sin} = −½x₂</code>.", "Frequency offset and phase shift cause the same problems as in AM (scaling, time-varying scaling – and additionally leakage between the two channels).")}`,
-    kp: ["y = x1 cos − x2 sin", "x1r = x1/2, x2r = −x2/2", "Same sync problems as AM"]
-  },
-  {
-    t: "exercise", src: "Lec 2 · AM numbers",
-    q: "x(t) is bandlimited to f<sub>B</sub> = 5 kHz and AM-modulated with large carrier f<sub>c</sub> = 100 kHz. (a) Which frequency band does y(t) occupy? (b) Choose the LPF cutoff for the envelope detector. (c) Is A = 0.5 acceptable if max|x| = 1?",
-    a: `<p>(a) 95 kHz … 105 kHz (and the mirror image at negative frequencies): bandwidth 2f<sub>B</sub> = 10 kHz one-sided.</p>
-        <p>(b) Need f<sub>c</sub> &gt; 2f<sub>B</sub> ✓ (100 &gt; 10) and <b>5 kHz &lt; f<sub>lp</sub> &lt; 95 kHz</b>, e.g. 10–20 kHz.</p>
-        <p>(c) No – A must exceed max|x(t)| = 1, otherwise over-modulation: the envelope of y no longer has the shape of x(t) and envelope detection is distorted. Use e.g. A = 1.5.</p>`,
-    kp: ["95–105 kHz", "fB < flp < fc − fB", "A > max|x|"]
+    t: "mixed", src: "Lec 2 · Bandwidth and quadrature modulation",
+    q: `<p>What does amplitude modulation do to the bandwidth? Explain <b>quadrature modulation (QAM)</b> and why it is used. Example: f<sub>B</sub> = 5 kHz.</p>`,
+    a: `<p>Mixing with the carrier <b>doubles the bandwidth</b>: baseband 2f<sub>B</sub> = 10 kHz becomes 4f<sub>B</sub> = 20 kHz for DSB modulation. Remedies: single-sideband (analog) or <b>quadrature modulation (digital)</b>.</p>
+        <p><b>QAM:</b> send two signals in the same band, one on a cosine and one on a sine: <code>y = x₁cos(2πf<sub>c</sub>t) − x₂sin(2πf<sub>c</sub>t)</code>.</p>
+        <p>Rx: mix with cos and with sin, then LPF: <b>x₁<sub>r</sub> = ½x₁, x₂<sub>r</sub> = −½x₂</b> (cross terms are at 2f<sub>c</sub> and removed). The two 10 kHz signals share one 20 kHz band — efficient. Frequency offset and phase shift cause the same problems as in AM.</p>`,
+    kp: ["AM doubles bandwidth: 2f_B → 4f_B", "Two signals on cos and sin", "Rx: mix with cos and sin + LPF", "x₁/2 and −x₂/2", "Same desync problems"]
   }
 ]);
 
 add("L3", [
   {
     t: "theory", src: "Lec 3 · IF mixing",
-    q: "Why do SDRs use two downconversions (RF → IF → baseband) instead of one? Which part is analog and which digital?",
-    a: `<p><b>Division of labour:</b> the analog front-end (ASP) mixes the RF signal (carrier f<sub>c</sub>) down to a low intermediate frequency f<sub>IF</sub> ≪ f<sub>c</sub> using a local oscillator (<code>cos(2πf<sub>LO</sub>t)</code>), so that a sampler can digitise it at a reasonable rate. The second step IF → baseband is done in <b>DSP</b> (digital downconverter).</p>
-        <p>Both steps are “demodulation by mixing”; in plain AM there is only one mixing step f<sub>c</sub> → 0.</p>`,
-    kp: ["ASP: fc → fIF", "DSP: fIF → baseband", "Low IF → low sampling rate"]
+    q: `<p>Why do SDRs downconvert in <b>two steps</b> (RF → IF → baseband)? Explain the first step and how it relates to AM demodulation.</p>`,
+    a: `<p>SDR division of labor: the RF frontend (<b>ASP</b>) downconverts the RF signal at f<sub>c</sub> to an intermediate frequency f<sub>IF</sub> ≪ f<sub>c</sub>; the second step, IF to baseband, is done in <b>DSP</b>.</p>
+        <p>In AM, demodulation is a single mixing step with f<sub>c</sub> to baseband. In an SDR we have (1) f<sub>c</sub> → f<sub>IF</sub> in ASP, (2) f<sub>IF</sub> → baseband in DSP.</p>
+        <p>Step 1: multiply y(t) = x(t)cos(2πf<sub>c</sub>t) with cos(2πf<sub>LO</sub>t) from the receiver’s <b>local oscillator</b> (injection frequency f<sub>LO</sub>). W(f) = ½(Y(f+f<sub>LO</sub>) + Y(f−f<sub>LO</sub>)) has four replicas of X.</p>`,
+    kp: ["ASP: fc → fIF, DSP: IF → baseband", "Mix with LO cos(2πf_LO t)", "Downconversion = demodulation", "Four replicas of X(f)"]
   },
   {
-    t: "exercise", src: "Lec 3 · High/low-side injection",
-    q: "f<sub>c</sub> = 868 MHz, target f<sub>IF</sub> = 3.57 MHz. Give f<sub>LO</sub> for high-side and low-side injection and the centres of the primary and secondary replicas after mixing.",
-    a: tbl(["", "f<sub>LO</sub>", "primary replicas", "secondary replicas"], [
-      ["high-side (f<sub>LO</sub> &gt; f<sub>c</sub>)", "f<sub>c</sub> + f<sub>IF</sub> = 871.57 MHz", "±3.57 MHz", "±(f<sub>c</sub> + f<sub>LO</sub>) = ±1739.57 MHz"],
-      ["low-side (f<sub>LO</sub> &lt; f<sub>c</sub>)", "f<sub>c</sub> − f<sub>IF</sub> = 864.43 MHz", "±3.57 MHz", "±(f<sub>c</sub> + f<sub>LO</sub>) = ±1732.43 MHz"]
-    ]) + `<p>Spectrum: <code>W(f) = ¼[X(f+f<sub>c</sub>+f<sub>LO</sub>) + X(f+f<sub>c</sub>−f<sub>LO</sub>) + X(f−f<sub>c</sub>+f<sub>LO</sub>) + X(f−f<sub>c</sub>−f<sub>LO</sub>)]</code>. The secondary replicas far away are removed by a low-pass/band-pass filter.</p>`,
-    kp: ["fLO = fc ± fIF", "Primary at ±fIF", "Secondary at ±(fc+fLO)"]
+    t: "exercise", src: "Lec 3 / PS3 P1 · High-side vs low-side injection",
+    q: `<p>Given f<sub>c</sub> = 1 kHz and target f<sub>IF</sub> = 200 Hz: which injection frequencies f<sub>LO</sub> are possible? Where are the primary and secondary replicas?</p>`,
+    a: `<p>Two choices:</p>
+        ${ul("<b>Low-side</b> (f<sub>LO</sub> &lt; f<sub>c</sub>): f<sub>LO</sub> = f<sub>c</sub> − f<sub>IF</sub> = <b>800 Hz</b>", "<b>High-side</b> (f<sub>LO</sub> &gt; f<sub>c</sub>): f<sub>LO</sub> = f<sub>c</sub> + f<sub>IF</sub> = <b>1200 Hz</b>")}
+        <p>Primary replicas at <b>±f<sub>IF</sub> = ±200 Hz</b> (wanted). Secondary replicas at ±(f<sub>c</sub>+f<sub>LO</sub>): <b>±1800 Hz</b> (low-side), <b>±2200 Hz</b> (high-side) — far away, removed by filtering.</p>
+        <p>Lecture example: f<sub>c</sub> = 868 MHz, f<sub>IF</sub> = 3.57 MHz ⇒ f<sub>LO</sub> = 871.57 MHz (high) or 864.43 MHz (low).</p>`,
+    kp: ["Low-side: f_LO = f_c − f_IF", "High-side: f_LO = f_c + f_IF", "800 Hz / 1200 Hz", "Primary at ±f_IF, secondary at ±(f_c+f_LO)"]
   },
   {
-    t: "graph", src: "Lec 3 · Image frequency",
-    q: `Explain the “image” problem of IF mixing using the sketch (f<sub>c</sub> = 1000 Hz, f<sub>IF</sub> = 400 Hz, high-side injection f<sub>LO</sub> = 1400 Hz). Where is the image, and what is the remedy?<br>` +
-      spec({
-        xmin: -2000, xmax: 2000, ticks: [[-1800, "−1800"], [-1000, "−fc"], [0, "0"], [1000, "fc"], [1800, "1800"]],
-        bands: [{ shape: "tri", c: 1000, w: 120, h: 0.8, col: "#2b6cb0", label: "wanted" },
-        { shape: "tri", c: -1000, w: 120, h: 0.8, col: "#2b6cb0", label: "" },
-        { shape: "tri", c: 1800, w: 120, h: 0.6, col: "#c53030", label: "image" },
-        { shape: "tri", c: -1800, w: 120, h: 0.6, col: "#c53030", label: "" }],
-        note: "received spectrum with an interferer at the image position"
-      }),
-    a: `<p>Mixing with f<sub>LO</sub> shifts the band at f<sub>LO</sub> − f<sub>IF</sub> <b>and</b> the band at f<sub>LO</sub> + f<sub>IF</sub> to the same IF. One is the wanted signal (f<sub>c</sub> = 1000), the other is an unrelated <b>image</b> that lands on top of it.</p>
-        ${ul("High-side: f<sub>LO</sub> = 1400 → wanted at 1400 − 400 = 1000 Hz, <b>image at 1400 + 400 = 1800 Hz</b> (= f<sub>c</sub> + 2f<sub>IF</sub>).", "Low-side: f<sub>LO</sub> = 600 → image at 600 − 400 = 200 Hz (= f<sub>c</sub> − 2f<sub>IF</sub>).", "<b>Remedy:</b> an <b>anti-image band-pass filter</b> in the ASP before the IF mixer that attenuates the image band.")}`,
-    kp: ["Two bands map to fIF", "Image at fc ± 2fIF", "Anti-image BPF before mixer"]
+    t: "graph", src: "Lec 3 · Image frequencies",
+    q: `<p>f<sub>c</sub> = 1000 Hz, f<sub>IF</sub> = 400 Hz, high-side injection ⇒ f<sub>LO</sub> = 1400 Hz. There is an unwanted band in the plot. <b>What is it, why is it a problem, and how do you fix it?</b></p>
+        ${spec({ xmin: -2200, xmax: 2200, ticks: [[-1800, "−1800"], [-1000, "−1000"], [0, "0"], [1000, "f_c=1000"], [1400, "f_LO"], [1800, "1800"]], bands: [{ shape: "tri", c: -1000, w: 100, h: .6 }, { shape: "tri", c: 1000, w: 100, h: .6, label: "wanted X" }, { shape: "tri", c: -1800, w: 100, h: .6, col: "#c53030" }, { shape: "tri", c: 1800, w: 100, h: .6, col: "#c53030", label: "image" }], note: "Spectrum at the mixer input" })}`,
+    a: `<p>The <b>image</b> at f<sub>LO</sub> + f<sub>IF</sub> = 1800 Hz: the bands at f<sub>LO</sub> ± f<sub>IF</sub> (1000 and 1800 Hz) are <b>both shifted to f<sub>IF</sub> = 400 Hz</b> by the mixer. One is the desired X(f), the other is an <b>unrelated portion of the spectrum</b> landing on top of it, and cannot be separated afterwards.</p>
+        <p>Remedy: the ASP must include an <b>anti-image filter</b>, a BPF that attenuates the image <b>before</b> IF mixing.</p>`,
+    kp: ["Bands at f_LO ± f_IF both land at f_IF", "One is wanted, the other the image", "Image = unrelated spectrum", "Anti-image BPF before the mixer"]
   },
   {
-    t: "theory", src: "Lec 3 · ADC model",
-    q: "Describe the ADC model in two steps and the effect of each step on the spectrum.",
-    a: `${ul("<b>Impulse sampling:</b> x<sub>p</sub>(t) = x(t)·Σδ(t−nT<sub>s</sub>). Multiplication in time ⇒ convolution in frequency: <code>X<sub>p</sub>(f) = f<sub>s</sub> Σ<sub>k</sub> X(f − k f<sub>s</sub>)</code> – <b>replicas of X(f) at multiples of f<sub>s</sub></b>.", "<b>CT/DT conversion:</b> x[n] = x(nT<sub>s</sub>); time normalised so that spacing is 1, frequency normalised Ω = ωT<sub>s</sub> = 2πf/f<sub>s</sub>. The DTFT is periodic with period 2π (i.e. f<sub>s</sub>).")}`,
-    kp: ["Impulse train multiplication", "Replicas at k·fs", "CT/DT normalises: Ω = 2πf/fs", "DTFT periodic"]
+    t: "theory", src: "Lec 3 · Sampling (ADC model)",
+    q: `<p>Explain the ADC model of a sampler. What does sampling do to the spectrum?</p>`,
+    a: `<p>Two steps:</p>
+        ${ul("<b>Impulse sampling:</b> multiply x(t) with an impulse train p(t) = Σδ(t−nT<sub>s</sub>) ⇒ x<sub>p</sub>(t) = Σx(nT<sub>s</sub>)δ(t−nT<sub>s</sub>)", "<b>CT/DT conversion:</b> x<sub>p</sub>(t) → x[n] = x(nT<sub>s</sub>); time is normalized so that the spacing between samples is 1")}
+        <p>Multiplication in time = convolution in frequency ⇒ <code>X<sub>p</sub>(f) = f<sub>s</sub> Σ<sub>k</sub> X(f − kf<sub>s</sub>)</code>: <b>replicas of X(f) at integer multiples of f<sub>s</sub></b>. After normalization (Ω = 2πf/f<sub>s</sub>) the DTFT is periodic.</p>`,
+    kp: ["Impulse sampling = multiply by impulse train", "CT/DT conversion x[n] = x(nT_s)", "Replicas at multiples of f_s", "X_p(f) = f_s Σ X(f−kf_s)"]
   },
   {
-    t: "theory", src: "Lec 3 · DAC / reconstruction",
-    q: "Describe the DAC model (bandlimited reconstruction). Which filter, with which cutoff and gain? Why is ideal interpolation not realisable?",
-    a: `<p>(1) Impulse generation: x<sub>p</sub>(t) = Σx[n]δ(t−nT<sub>s</sub>). (2) <b>Interpolation: LPF with cutoff f<sub>s</sub>/2 (ω<sub>c</sub> = π/T<sub>s</sub>) and gain T<sub>s</sub></b> passes only the baseband replica, giving x<sub>r</sub>(t).</p>
-        <p>The ideal LPF has a <b>sinc</b> impulse response (infinite, non-causal) – not realisable. In practice use a <b>zero-order hold plus a realisable LPF</b> to smooth the staircase.</p>`,
-    kp: ["Impulse generation", "LPF fc = fs/2, gain Ts", "Ideal = sinc, not realisable", "Practical: ZOH + LPF"]
+    t: "graph", src: "Lec 3 · Sampling theorem / aliasing",
+    q: `<p>State the sampling theorem. <b>What’s wrong in this plot</b> (X(f) bandlimited to f<sub>B</sub> = 1, replicas every f<sub>s</sub> = 1.5), and how do you fix it?</p>
+        ${spec({ xmin: -3.5, xmax: 3.5, ticks: [[-1.5, "−f_s"], [0, "0"], [1.5, "f_s"], [1, "f_B"]], bands: [{ shape: "tri", c: -1.5, w: 1, h: .6, col: "#c05621" }, { shape: "tri", c: 0, w: 1, h: .6 }, { shape: "tri", c: 1.5, w: 1, h: .6, col: "#c05621" }], note: "X_p(f), f_s = 1.5, f_B = 1" })}`,
+    a: `<p><b>Theorem:</b> a bandlimited x(t) (X(f) = 0 for |f| &gt; f<sub>B</sub>) is uniquely determined by its samples x(nT<sub>s</sub>) if <b>f<sub>s</sub> &gt; 2f<sub>B</sub></b> (Nyquist rate 2f<sub>B</sub>).</p>
+        <p><b>Plot:</b> f<sub>s</sub> = 1.5 &lt; 2f<sub>B</sub> = 2, so the replicas <b>overlap</b> — <b>aliasing</b>. Bandlimited reconstruction no longer recovers x(t) (x<sub>r</sub> ≠ x).</p>
+        <p>Fix: sample faster (f<sub>s</sub> &gt; 2) or bandlimit x(t) beforehand.</p>`,
+    kp: ["f_s > 2f_B (Nyquist rate)", "Replicas overlap if f_s < 2f_B", "Aliasing: x_r ≠ x", "Raise f_s or bandlimit first"]
   },
   {
-    t: "exercise", src: "Lec 3 · Sampling theorem & aliasing",
-    q: "State the sampling theorem. A signal contains a 5 kHz tone and is sampled with f<sub>s</sub> = 6 kHz. What frequency do you see after sampling? What would the minimum f<sub>s</sub> be for a signal bandlimited to 4 kHz?",
-    a: `<p><b>Theorem:</b> a signal bandlimited to f<sub>B</sub> (X(f) = 0 for |f| &gt; f<sub>B</sub>) is uniquely determined by its samples if <b>f<sub>s</sub> &gt; 2f<sub>B</sub></b> (Nyquist rate). Otherwise the spectral replicas overlap (<b>aliasing</b>) and x(t) cannot be recovered.</p>
-        ${ul("5 kHz at f<sub>s</sub> = 6 kHz: replicas at 5 − 6 = −1 kHz → appears as a <b>1 kHz</b> tone (alias).", "Bandlimited to 4 kHz: f<sub>s</sub> &gt; 8 kHz.")}`,
-    kp: ["fs > 2fB", "Replicas overlap = aliasing", "5k @ 6k → 1 kHz alias"]
+    t: "theory", src: "Lec 3 · Bandlimited reconstruction / interpolation",
+    q: `<p>Explain the DAC model (bandlimited reconstruction). What is the ideal interpolator and why do we not use it in practice?</p>`,
+    a: `<p>Two steps: (1) <b>impulse generation</b>: x<sub>p</sub>(t) = Σx[n]δ(t−nT<sub>s</sub>); (2) <b>interpolation</b> with an <b>LPF with cutoff f<sub>s</sub>/2 (ω<sub>c</sub> = π/T<sub>s</sub>) and gain T<sub>s</sub></b>, which passes only the baseband replica ⇒ x<sub>r</sub>(t).</p>
+        <p>Ideal: the inverse transform of the ideal LPF is a <b>sinc</b>; interpolating with it recovers x(t) exactly (if no aliasing), but it is <b>not realizable in practice</b>.</p>
+        <p>Practical: a simple <b>zero-order hold plus a realizable LPF</b> to smooth the staircase.</p>`,
+    kp: ["Impulse generation + LPF", "Cutoff f_s/2, gain T_s", "Ideal = sinc, exact but not realizable", "Practical: zero-order hold + LPF"]
   },
   {
-    t: "graph", src: "Lec 3 · Sampling in frequency domain",
-    q: `The triangular spectrum (f<sub>B</sub> = 1 kHz) is sampled with f<sub>s</sub> = 3 kHz and then with f<sub>s</sub> = 1.5 kHz. Sketch / describe X<sub>p</sub>(f) in both cases and explain what happens.`,
-    a: `<p>Case f<sub>s</sub> = 3 kHz (&gt; 2f<sub>B</sub> = 2 kHz): replicas at 0, ±3, ±6 kHz do not overlap → reconstruction with an LPF of cutoff 1.5 kHz works.</p>` +
-      spec({ xmin: -6, xmax: 6, ticks: [[-6, "−6k"], [-3, "−3k"], [0, "0"], [3, "3k"], [6, "6k"]], bands: [-6, -3, 0, 3, 6].map((c) => ({ shape: "tri", c, w: 1, h: 0.8 })), note: "fs = 3 kHz: no overlap" }) +
-      `<p>Case f<sub>s</sub> = 1.5 kHz (&lt; 2 kHz): replicas at multiples of 1.5 kHz are 1.5 kHz apart but each is 2 kHz wide → they <b>overlap</b>; the sum cannot be separated → aliasing, x(t) ≠ x<sub>r</sub>(t).</p>` +
-      spec({ xmin: -4.5, xmax: 4.5, ticks: [[-3, "−3"], [-1.5, "−1.5"], [0, "0"], [1.5, "1.5"], [3, "3"]], bands: [-4.5, -3, -1.5, 0, 1.5, 3, 4.5].map((c) => ({ shape: "tri", c, w: 1, h: 0.6, col: "#c53030" })), note: "fs = 1.5 kHz: overlapping replicas" }),
-    kp: ["Replicas at k·fs", "fs > 2fB → no overlap", "fs < 2fB → overlap/aliasing"]
+    t: "graph", src: "Lec 3 · Modulation by sampling",
+    q: `<p>How can a <b>sampler plus a bandpass filter</b> act as a modulator? Explain with the plot (f<sub>s</sub> = 10, f<sub>B</sub> = 2). What is it called?</p>
+        ${spec({ xmin: -22, xmax: 22, ticks: [[-10, "−f_s"], [0, "0"], [10, "f_s"], [20, "2f_s"]], bands: [{ shape: "tri", c: -20, w: 2, h: .5, col: "#999" }, { shape: "tri", c: -10, w: 2, h: .5, col: "#2f855a" }, { shape: "tri", c: 0, w: 2, h: .5, col: "#999" }, { shape: "tri", c: 10, w: 2, h: .5, col: "#2f855a", label: "BPF passband" }, { shape: "tri", c: 20, w: 2, h: .5, col: "#999" }], note: "X_p(f): replicas at multiples of f_s; BPF keeps K = 1" })}`,
+    a: `<p>Combine impulse sampling (ADC model) with interpolation (DAC model). Sampling creates replicas X(f−kf<sub>s</sub>). Interpolating with a <b>BPF centred about Kf<sub>s</sub></b> instead of an LPF extracts the replicas around ±Kf<sub>s</sub>: <code>Y(f) = ½(X(f+Kf<sub>s</sub>) + X(f−Kf<sub>s</sub>))</code>, which is <b>y(t) = x(t)cos(2πKf<sub>s</sub>t)</b>, i.e. mixing.</p>
+        <p>With f<sub>c</sub> = f<sub>s</sub>: sampling + BPF centred at f<sub>s</sub> = mixing with cos(2πf<sub>s</sub>t). Presumes <b>no aliasing</b> (f<sub>s</sub> &gt; 2f<sub>B</sub>). Called a <b>chopper modulator</b>.</p>`,
+    kp: ["Sampling → replicas at k·f_s", "BPF about K·f_s instead of LPF", "Result = x(t)cos(2πKf_s t)", "Needs f_s > 2f_B", "Chopper modulator"]
   },
   {
-    t: "theory", src: "Lec 3 · Modulation by sampling",
-    q: "How can a sampler plus a filter act as a modulator (chopper modulator)? What must hold?",
-    a: `<p>Impulse sampling gives replicas X(f − kf<sub>s</sub>). A <b>BPF centred about K·f<sub>s</sub></b> extracts <code>Y(f) = ½[X(f+Kf<sub>s</sub>) + X(f−Kf<sub>s</sub>)]</code> which equals mixing with cos(2πKf<sub>s</sub>t): <code>y(t) = x(t)cos(2πKf<sub>s</sub>t)</code>.</p>
-        <p>So with f<sub>c</sub> = f<sub>s</sub>: <b>impulse sampling + BPF centred at f<sub>s</sub> = mixing with cos(2πf<sub>s</sub>t)</b>. Presumption: no aliasing, i.e. x bandlimited and f<sub>s</sub> &gt; 2f<sub>B</sub>.</p>`,
-    kp: ["Replicas = shifted copies", "BPF at K fs extracts one", "= mixing with cos(2πK fs t)", "No aliasing needed"]
+    t: "theory", src: "Lec 3 · Demodulation by sub-Nyquist sampling",
+    q: `<p>Can impulse sampling demodulate a passband signal? Explain the idea of <b>undersampling</b> and what the constraint on f<sub>s</sub> is.</p>`,
+    a: `<p>Yes: <b>sub-Nyquist sampling can be used for downconversion of passband signals (undersampling)</b>. Y(f) = ½(X(f+f<sub>c</sub>)+X(f−f<sub>c</sub>)); sampling with f<sub>s</sub> (e.g. f<sub>c</sub>/2) replicates Y at all multiples of f<sub>s</sub>; one replica lands at/near baseband — the <b>aliasing is deliberately used</b> to shift the band down.</p>
+        <p>The aliasing must be <b>nondestructive</b>. For passband f<sub>l</sub> &lt; |f| &lt; f<sub>h</sub> (e.g. f<sub>c</sub> ∓ f<sub>B</sub>):</p>
+        <p style="text-align:center"><code>2f<sub>h</sub>/n ≤ f<sub>s</sub> ≤ 2f<sub>l</sub>/(n−1),  1 ≤ n ≤ ⌊f<sub>h</sub>/(f<sub>h</sub>−f<sub>l</sub>)⌋</code></p>`,
+    kp: ["Undersampling = downconversion by aliasing", "Replicas at multiples of f_s", "Aliasing must be nondestructive", "2f_h/n ≤ f_s ≤ 2f_l/(n−1)"]
   },
   {
-    t: "theory", src: "Lec 3 · Sub-Nyquist sampling",
-    q: "Can sampling be used for demodulation/downconversion? Explain undersampling and the condition for valid sampling frequencies.",
-    a: `<p><b>Yes – sub-Nyquist sampling (undersampling)</b> aliases a passband signal down to a lower frequency. Mixing y(t) = x(t)cos(2πf<sub>c</sub>t) and sampling with f<sub>s</sub> = f<sub>c</sub>/2 puts replicas of the band at multiples of f<sub>s</sub>, one of which lands at baseband (since cos(2πf<sub>c</sub>nT<sub>s</sub>) = cos(4πn) = 1, the sampler “mixes” with 1).</p>
-        <p>For a passband f<sub>l</sub> &lt; |f| &lt; f<sub>h</sub> the replicas must not overlap destructively:</p>
-        <p><code>2f<sub>h</sub>/n ≤ f<sub>s</sub> ≤ 2f<sub>l</sub>/(n−1),&nbsp; 1 ≤ n ≤ ⌊f<sub>h</sub>/(f<sub>h</sub>−f<sub>l</sub>)⌋</code></p>
-        <p>(n = 1 is ordinary Nyquist sampling f<sub>s</sub> ≥ 2f<sub>h</sub>.) Needs only to cover the <b>bandwidth</b>, not the carrier.</p>`,
-    kp: ["Aliasing used on purpose", "fs = fc/k gives baseband", "2fh/n ≤ fs ≤ 2fl/(n−1)", "Replicas must not overlap"]
+    t: "mixed", src: "Lec 3 · PAM system example",
+    q: `<p>Explain the idealized PAM receiver in the lecture: BPF [1620, 1760] kHz → sampler f<sub>s</sub> = 800 kHz → mixer cos(2πf<sub>8</sub>nT<sub>s</sub>) with f<sub>8</sub> = 90 kHz → LPF f<sub>9</sub> = 60 kHz → downsampler M = 2. (Baseband f<sub>B</sub> = 50 kHz, carrier f<sub>2</sub> = 1690 kHz.) <b>What if</b> we sample at f<sub>s</sub> = 1000 kHz instead?</p>`,
+    a: `<ul><li><b>BPF</b> (anti-image / interferer filter): keeps the band 1640–1740 kHz, rejects interferers at 1920 and 1460 kHz.</li>
+        <li><b>Undersampling</b> at 800 kHz: 1690 − 2·800 = 90, so replicas at ±90 kHz (also ±710, ±890) ⇒ the band is now at IF = 90 kHz.</li>
+        <li><b>Mixer</b> with f<sub>8</sub> = 90 kHz: shifts the band to baseband (0, and a copy at 180 kHz).</li>
+        <li><b>DT LPF</b> with f<sub>9</sub> = 60 kHz &gt; f<sub>B</sub> = 50 kHz keeps only baseband.</li>
+        <li><b>Downsampler</b>, M = 2: one sample per symbol (output matches x₁).</li></ul>
+        <p><b>What if f<sub>s</sub> = 1000 kHz:</b> constraint with f<sub>l</sub> = 1640, f<sub>h</sub> = 1740, n = 4: 870 ≤ f<sub>s</sub> ≤ 1093 ⇒ valid. 1690 − 2·1000 = −310 ⇒ IF = 310 kHz, so f<sub>8</sub> = 310 kHz; the rest is unchanged except M must give one sample per symbol again.</p>`,
+    kp: ["BPF removes interferers", "Undersampling: 1690 → 90 kHz IF", "Mixer f8 = IF → baseband", "LPF removes image, M gives 1 sample/symbol", "fs=1000: IF 310 kHz, n=4 valid"]
   },
   {
-    t: "exercise", src: "PS3 · Problem 2 (sub-Nyquist)",
-    q: "y(t) = sinc(100(t−2))·cos(2πf<sub>c</sub>t), f<sub>c</sub> = 1 kHz. (a) Find X(f) and the bandwidth of x. (b) Minimum f<sub>s</sub> by the sampling theorem. (c) Which of f<sub>s</sub> ∈ {5/6, 3/4, 2/3, 1/2, 1/3, 1/4}·f<sub>c</sub> give a clean down-converted copy?",
-    a: `<p>(a) sinc(100t) ↔ (1/100)·rect(f/100); the delay 2 s only adds a phase e<sup>−j4πf</sup>. So <code>X(f) = (1/100)e<sup>−j4πf</sup>, |f| &lt; 50 Hz</code>, f<sub>B</sub> = 50 Hz. Y(f) = ½[X(f−1000)+X(f+1000)] occupies 950–1050 Hz (and its mirror).</p>
-        <p>(b) Nyquist for the passband: f<sub>s</sub> &gt; 2f<sub>h</sub> = <b>2100 Hz</b>.</p>
-        <p>(c) f<sub>l</sub>=950, f<sub>h</sub>=1050, n ≤ ⌊1050/100⌋ = 10:</p>` +
-      tbl(["f<sub>s</sub>", "result"], [
-        ["5/6 f<sub>c</sub> = 833 Hz", "n=3 range 700–950 ✓ → copy at 1000 − 833 = <b>167 Hz</b> (an IF)"],
-        ["3/4 f<sub>c</sub> = 750 Hz", "n=3 ✓ → copy at <b>250 Hz</b>"],
-        ["2/3 f<sub>c</sub> = 667 Hz", "no valid n → copy at 333 Hz = f<sub>s</sub>/2: the band and its mirror overlap → distorted"],
-        ["1/2, 1/3, 1/4 f<sub>c</sub>", "f<sub>c</sub> is an integer multiple of f<sub>s</sub> → carrier sampled as cos(2πk·n) = 1 → copy directly at <b>baseband</b> (symmetric spectra add up constructively)"]
-      ]) + "<p>Super-Nyquist f<sub>s</sub> = 10f<sub>c</sub>: replicas are far apart (at 10 kHz multiples) – the original band at ±1 kHz is visible.</p>",
-    kp: ["Passband 950–1050", "fs > 2100", "Alias position = fc mod fs", "fs = fc/k → baseband"]
-  },
-  {
-    t: "exercise", src: "PS3 · Problem 3 / Lec 3 PAM example",
-    q: "Idealized PAM receiver: T = 20 µs, x₁ bandlimited to f₁ = 2 kHz, carrier f₂ = 1 MHz, narrowband interferers at 990 kHz and 1005 kHz, receiver samples with f₇ = 950 kHz. Choose BPF edges f₅, f₆, the digital mixer f₈, LPF cutoff f₉ and downsampling factor M.",
-    a: `<p>x₂ = x₁·cos(2π·1 MHz·t) is the passband PAM signal occupying 998–1002 kHz.</p>
-        ${ul("<b>BPF:</b> must keep 998–1002 kHz and reject 990 and 1005 kHz → e.g. f₅ = 995 kHz, f₆ = 1003 kHz (any f₅ ∈ (990, 998), f₆ ∈ (1002, 1005)).", "<b>Undersampling</b> with 950 kHz: band aliases to 1000 − 950 = 50 kHz → band 48–52 kHz. <b>f₈ = 50 kHz</b> mixes it to baseband.", "<b>LPF f₉:</b> must pass 2 kHz and remove the replica around 2f₈ = 100 kHz; also must be &lt; 25 kHz so that downsampling does not alias → e.g. <b>f₉ = 5 kHz</b>.", "<b>M:</b> symbol period T = M·T<sub>s</sub> ⇒ M = T·f<sub>s</sub> = 20 µs · 950 kHz = <b>19</b> → one sample per symbol, output rate 50 kHz.")}`,
-    kp: ["BPF around 998–1002", "Alias to 50 kHz → f8 = 50 kHz", "M = T·fs = 19", "LPF removes 100 kHz replica"]
+    t: "exercise", src: "Lec 3 / PS3 P3 · Choosing frequencies",
+    q: `<p>PS3: PAM system with T = 20 µs, x₁ bandlimited to f<sub>B</sub> = 2 kHz, carrier f<sub>2</sub> = 1 MHz, interferers at 990 and 1005 kHz. The receiver samples at f<sub>7</sub> = 950 kHz. Choose f<sub>5</sub>, f<sub>6</sub>, f<sub>8</sub>, f<sub>9</sub> and M.</p>`,
+    a: `<ul><li><b>BPF</b>: signal occupies 998–1002 kHz; interferers at 990 and 1005 kHz must be outside ⇒ e.g. f<sub>5</sub> = 996 kHz, f<sub>6</sub> = 1004 kHz.</li>
+        <li><b>Undersampling</b> at 950 kHz: 1000 − 950 = 50 kHz ⇒ IF = <b>f<sub>8</sub> = 50 kHz</b> brings the band to baseband.</li>
+        <li><b>LPF</b>: must pass 2 kHz and reject the copy at 2·50 = 100 kHz (98–102 kHz) ⇒ e.g. f<sub>9</sub> = 4 kHz (anything between 2 and 98 kHz).</li>
+        <li><b>Downsampling</b>: one sample per symbol means M·T<sub>s</sub> = T ⇒ M = T·f<sub>s</sub> = 20 µs · 950 kHz = <b>19</b> (output rate 50 kHz).</li></ul>`,
+    kp: ["BPF excludes 990 and 1005 kHz", "IF = 1000 − 950 = 50 kHz = f₈", "LPF cutoff between 2 and 98 kHz", "M = T·f_s = 19"]
   }
 ]);
