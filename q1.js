@@ -22,7 +22,7 @@ add("L2", [
   },
   {
     t: "theory", src: "Lec 2 · Broadband noise / SNR",
-    q: `<p>Why does a bandpass filter improve the SNR even though it cannot remove the noise inside the signal band? <b>What is the SNR?</b></p>`,
+    q: `<p>Why does a bandpass filter improve the SNR even though it cannot remove the noise inside the signal band? What happens to signal power and noise power?</p>`,
     a: `<p>SNR = average power of x(t) / average power of n(t); for samples <code>(1/K Σ|x[k]|²) / (1/K Σ|n[k]|²)</code>.</p>
         <p>Background noise is omnipresent in frequency. The BPF <b>retains the signal power</b> but <b>suppresses the out-of-band noise</b>, so the average noise power falls and the SNR rises (improvesnr.m: 7.9 → 61.6). The in-band noise must be tolerated and can be handled e.g. by the decider module. The same holds for interfering users: out-of-band spectra are suppressed, in-band spillover stays.</p>`,
     kp: ["SNR = signal power / noise power", "BPF keeps signal power", "Out-of-band noise suppressed", "In-band part tolerated, decider handles it"]
@@ -63,9 +63,9 @@ add("L2", [
   },
   {
     t: "theory", src: "Lec 2 · Envelope detection",
-    q: `<p>Explain envelope detection: block diagram, why it works, and the condition on the LPF. Why is it attractive?</p>`,
+    q: `<p>Explain in your own words why envelope detection (|·| then LPF) recovers the message. What goes wrong if the LPF cutoff is too low or too high, or f<sub>c</sub> is too small? Why is it attractive?</p>`,
     a: `<p>Blocks: <b>|·|</b> followed by an <b>LPF</b>. Received y(t) = (x(t)+A)cos(2πf<sub>c</sub>t) ⇒ |y| = (x+A)|cos(2πf<sub>c</sub>t)|.</p>
-        <p>In frequency: |cos| has impulses at <b>even integer multiples of f<sub>c</sub></b>, so the convolution replicates X(f)+Aδ(f) there. The LPF keeps the baseband copy ⇒ x(t)+A. Needs <b>f<sub>c</sub> &gt; 2f<sub>B</sub></b> and cutoff <b>f<sub>B</sub> &lt; f<sub>lp</sub> &lt; f<sub>c</sub> − f<sub>B</sub></b>. An M-tap FIR LPF adds a delay of M/2 samples.</p>
+        <p>In frequency: |cos| has impulses at <b>even integer multiples of f<sub>c</sub></b>, so the convolution replicates X(f)+Aδ(f) there. The LPF keeps the baseband copy ⇒ x(t)+A. Needs <b>f<sub>c</sub> &gt; 2f<sub>B</sub></b> and cutoff <b>f<sub>B</sub> &lt; f<sub>lp</sub> &lt; f<sub>c</sub> − f<sub>B</sub></b>. Too low a cutoff cuts into x(t); too high lets the replicas at ±2f<sub>c</sub> leak in; if f<sub>c</sub> is too small the replicas overlap. An M-tap FIR LPF adds a delay of M/2 samples.</p>
         <p>Attractive: <b>neither transmitter frequency nor phase must be known exactly</b>.</p>`,
     kp: ["|·| then LPF", "|cos| replicas at even multiples of fc", "f_B < f_lp < f_c − f_B", "No frequency/phase knowledge needed"]
   },
@@ -89,7 +89,7 @@ add("L2", [
   },
   {
     t: "mixed", src: "Lec 2 · Bandwidth and quadrature modulation",
-    q: `<p>What does amplitude modulation do to the bandwidth? Explain <b>quadrature modulation (QAM)</b> and why it is used. Example: f<sub>B</sub> = 5 kHz.</p>`,
+    q: `<p>What does amplitude modulation do to the bandwidth? How can <b>quadrature modulation (QAM)</b> fix the bandwidth waste, and how does the receiver separate the two signals? Example: f<sub>B</sub> = 5 kHz.</p>`,
     a: `<p>Mixing with the carrier <b>doubles the bandwidth</b>: baseband 2f<sub>B</sub> = 10 kHz becomes 4f<sub>B</sub> = 20 kHz for DSB modulation. Remedies: single-sideband (analog) or <b>quadrature modulation (digital)</b>.</p>
         <p><b>QAM:</b> send two signals in the same band, one on a cosine and one on a sine: <code>y = x₁cos(2πf<sub>c</sub>t) − x₂sin(2πf<sub>c</sub>t)</code>.</p>
         <p>Rx: mix with cos and with sin, then LPF: <b>x₁<sub>r</sub> = ½x₁, x₂<sub>r</sub> = −½x₂</b> (cross terms are at 2f<sub>c</sub> and removed). The two 10 kHz signals share one 20 kHz band — efficient. Frequency offset and phase shift cause the same problems as in AM.</p>`,
@@ -125,7 +125,7 @@ add("L3", [
   },
   {
     t: "theory", src: "Lec 3 · Sampling (ADC model)",
-    q: `<p>Explain the ADC model of a sampler. What does sampling do to the spectrum?</p>`,
+    q: `<p>Explain the ADC model of a sampler in your own words. Why does sampling create copies of the spectrum?</p>`,
     a: `<p>Two steps:</p>
         ${ul("<b>Impulse sampling:</b> multiply x(t) with an impulse train p(t) = Σδ(t−nT<sub>s</sub>) ⇒ x<sub>p</sub>(t) = Σx(nT<sub>s</sub>)δ(t−nT<sub>s</sub>)", "<b>CT/DT conversion:</b> x<sub>p</sub>(t) → x[n] = x(nT<sub>s</sub>); time is normalized so that the spacing between samples is 1")}
         <p>Multiplication in time = convolution in frequency ⇒ <code>X<sub>p</sub>(f) = f<sub>s</sub> Σ<sub>k</sub> X(f − kf<sub>s</sub>)</code>: <b>replicas of X(f) at integer multiples of f<sub>s</sub></b>. After normalization (Ω = 2πf/f<sub>s</sub>) the DTFT is periodic.</p>`,
@@ -133,7 +133,7 @@ add("L3", [
   },
   {
     t: "graph", src: "Lec 3 · Sampling theorem / aliasing",
-    q: `<p>State the sampling theorem. <b>What’s wrong in this plot</b> (X(f) bandlimited to f<sub>B</sub> = 1, replicas every f<sub>s</sub> = 1.5), and how do you fix it?</p>
+    q: `<p><b>What’s wrong in this plot</b> (X(f) bandlimited to f<sub>B</sub> = 1, replicas every f<sub>s</sub> = 1.5)? Why does sampling too slowly cause aliasing, and how do you fix it?</p>
         ${spec({ xmin: -3.5, xmax: 3.5, ticks: [[-1.5, "−f_s"], [0, "0"], [1.5, "f_s"], [1, "f_B"]], bands: [{ shape: "tri", c: -1.5, w: 1, h: .6, col: "#c05621" }, { shape: "tri", c: 0, w: 1, h: .6 }, { shape: "tri", c: 1.5, w: 1, h: .6, col: "#c05621" }], note: "X_p(f), f_s = 1.5, f_B = 1" })}`,
     a: `<p><b>Theorem:</b> a bandlimited x(t) (X(f) = 0 for |f| &gt; f<sub>B</sub>) is uniquely determined by its samples x(nT<sub>s</sub>) if <b>f<sub>s</sub> &gt; 2f<sub>B</sub></b> (Nyquist rate 2f<sub>B</sub>).</p>
         <p><b>Plot:</b> f<sub>s</sub> = 1.5 &lt; 2f<sub>B</sub> = 2, so the replicas <b>overlap</b> — <b>aliasing</b>. Bandlimited reconstruction no longer recovers x(t) (x<sub>r</sub> ≠ x).</p>
@@ -142,7 +142,7 @@ add("L3", [
   },
   {
     t: "theory", src: "Lec 3 · Bandlimited reconstruction / interpolation",
-    q: `<p>Explain the DAC model (bandlimited reconstruction). What is the ideal interpolator and why do we not use it in practice?</p>`,
+    q: `<p>Explain the DAC model (bandlimited reconstruction): why does an LPF recover the signal from the samples? Why do we not use the ideal interpolator in practice?</p>`,
     a: `<p>Two steps: (1) <b>impulse generation</b>: x<sub>p</sub>(t) = Σx[n]δ(t−nT<sub>s</sub>); (2) <b>interpolation</b> with an <b>LPF with cutoff f<sub>s</sub>/2 (ω<sub>c</sub> = π/T<sub>s</sub>) and gain T<sub>s</sub></b>, which passes only the baseband replica ⇒ x<sub>r</sub>(t).</p>
         <p>Ideal: the inverse transform of the ideal LPF is a <b>sinc</b>; interpolating with it recovers x(t) exactly (if no aliasing), but it is <b>not realizable in practice</b>.</p>
         <p>Practical: a simple <b>zero-order hold plus a realizable LPF</b> to smooth the staircase.</p>`,
@@ -158,8 +158,8 @@ add("L3", [
   },
   {
     t: "theory", src: "Lec 3 · Demodulation by sub-Nyquist sampling",
-    q: `<p>Can impulse sampling demodulate a passband signal? Explain the idea of <b>undersampling</b> and what the constraint on f<sub>s</sub> is.</p>`,
-    a: `<p>Yes: <b>sub-Nyquist sampling can be used for downconversion of passband signals (undersampling)</b>. Y(f) = ½(X(f+f<sub>c</sub>)+X(f−f<sub>c</sub>)); sampling with f<sub>s</sub> (e.g. f<sub>c</sub>/2) replicates Y at all multiples of f<sub>s</sub>; one replica lands at/near baseband — the <b>aliasing is deliberately used</b> to shift the band down.</p>
+    q: `<p>Can impulse sampling demodulate a passband signal? Explain the idea of <b>undersampling</b>. Why can’t we choose just any f<sub>s</sub> below the Nyquist rate — what goes wrong?</p>`,
+    a: `<p>Yes: <b>sub-Nyquist sampling can be used for downconversion of passband signals (undersampling)</b>. Y(f) = ½(X(f+f<sub>c</sub>)+X(f−f<sub>c</sub>)); sampling with f<sub>s</sub> (e.g. f<sub>c</sub>/2) replicates Y at all multiples of f<sub>s</sub>; one replica lands at/near baseband — the <b>aliasing is deliberately used</b> to shift the band down. A badly chosen f<sub>s</sub> makes the replicas of the positive and negative bands overlap, destroying the signal.</p>
         <p>The aliasing must be <b>nondestructive</b>. For passband f<sub>l</sub> &lt; |f| &lt; f<sub>h</sub> (e.g. f<sub>c</sub> ∓ f<sub>B</sub>):</p>
         <p style="text-align:center"><code>2f<sub>h</sub>/n ≤ f<sub>s</sub> ≤ 2f<sub>l</sub>/(n−1),  1 ≤ n ≤ ⌊f<sub>h</sub>/(f<sub>h</sub>−f<sub>l</sub>)⌋</code></p>`,
     kp: ["Undersampling = downconversion by aliasing", "Replicas at multiples of f_s", "Aliasing must be nondestructive", "2f_h/n ≤ f_s ≤ 2f_l/(n−1)"]

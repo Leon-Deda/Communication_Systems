@@ -50,7 +50,7 @@ add("L4", [
   },
   {
     t: "exercise", src: "Lec 4 · Steepest descent / PS4 P2",
-    q: `<p>Minimize J(x) = x² − 2x + 1 with steepest descent, µ = 0.1, x[0] = 0. Write the update rule and compute x[1], x[2]. Where does it converge? <b>What if µ = 0.5? What if µ = 1?</b></p>`,
+    q: `<p>Minimize J(x) = x² − 2x + 1 by steepest descent, µ = 0.1, starting at x[0] = 0. Where does it end up, and how do you know it is a minimum? Take x[1], x[2] by hand. <b>What if µ = 0.5? What if µ = 1?</b></p>`,
     a: `<p>dJ/dx = 2x − 2 ⇒ <code>x[k+1] = (1 − 2µ)x[k] + 2µ = 0.8x[k] + 0.2</code>. So x[1] = 0.2, x[2] = 0.36, x[3] = 0.488 … → <b>x = 1</b>, where the derivative is zero and J″ = 2 &gt; 0 (minimum, J(1) = 0).</p>
         ${parabola()}
         ${ul("<b>µ = 0.5:</b> x[k+1] = 0·x[k] + 1 ⇒ x[1] = 1, converged in one step.", "<b>µ = 1:</b> x[k+1] = −x[k] + 2 ⇒ 0, 2, 0, 2, … it jumps back and forth and never converges: the step is too large.")}`,
@@ -58,7 +58,7 @@ add("L4", [
   },
   {
     t: "theory", src: "Lec 4 · Iterative AGC",
-    q: "We want the output power of y[n] = a·x[n] to match Y². Why can't we simply compute a directly, and what iteration do we use instead?",
+    q: "We want the output power of y[n] = a·x[n] to match Y². Why can't the DSP just compute the right gain directly, and how does the iterative AGC decide whether to raise or lower a?",
     a: `<p>Matching the average power gives <code>a² = Y² / avg{x²[k]}</code>. But on the DSP side we only see samples y[n], <b>not x</b>, so this expression is <b>nonconstructive</b>: it does not permit computing a.</p>
         <p>Instead iterate with each arriving sample: compare y²[n] with Y².</p>
         ${ul("y²[n] &gt; Y²: decrease a.", "y²[n] &lt; Y²: increase a.", "Larger deviation ⇒ larger correction.")}
@@ -83,7 +83,7 @@ add("L4", [
   },
   {
     t: "theory", src: "Lec 4 · Objective functions J1, J2",
-    q: "How do we derive an AGC from steepest descent? Name the two objective functions of the lecture and what you get from J₂.",
+    q: "How does steepest descent turn the AGC goal into an algorithm? Why does minimising an objective function like J₂ make the output power approach Y², and what does J₂ with N = 1 give you?",
     a: `<p>Steepest descent is a generally applicable method to design <b>adaptive algorithms</b>: choose an objective function, then <code>a[k+1] = a[k] − µ·dJ/da</code>.</p>
         ${ul("<b>J₁(a) = ¼·avg{(y²[k] − Y²)²}</b> (averaged squared error): gives a[k+1] = a[k] − µ·avg{ y²[k]/a[k] · (y²[k] − Y²) }.", "<b>J₂(a) = avg{|a|(y²[k]/3 − Y²)}</b>: derivative avg{sign(a)(y²[k] − Y²)}, so a[k+1] = a[k] − µ·avg{sign(a[k])(y²[k] − Y²)}. For N = 1 this is exactly our earlier iteration.")}
         <p>Differentiation and averaging commute for small µ. The lecture compares the two error surfaces (J averaged over all samples for each a) and flags an <b>ill-scaled</b> objective function.</p>`,
@@ -108,7 +108,7 @@ add("L4", [
 add("L5", [
   {
     t: "theory", src: "Lec 5 · Filters in the receiver",
-    q: "Where are digital filters used in the software receiver? Name the roles.",
+    q: "<i>(Know by heart)</i> Where are digital filters used in the software receiver? Name the roles.",
     a: `<p>Lecture 5 lists the digital filters:</p>
         ${ul("<b>Downconversion:</b> low-pass filter (after digital mixing to baseband).", "<b>Pulse matched filter:</b> correlator for pulses.", "<b>Downsampling:</b> time interpolator.", "<b>Equalizer:</b> undoes channel distortion.", "<b>Decoder:</b> correlator for frame synchronization.")}
         <p>So filter design is needed everywhere in the DSP part of the receiver.</p>`,
@@ -116,7 +116,7 @@ add("L5", [
   },
   {
     t: "theory", src: "Lec 5 · DT systems",
-    q: "Why does the impulse response characterize an LTI system completely? How is the output computed?",
+    q: "Why does the impulse response characterize an LTI system completely? Explain why the output is a convolution.",
     a: `<p>Every DT signal is a linear combination of delayed impulses: x[n] = Σ x[k]δ[n − k]. For an LTI system with δ[n] ↦ h[n] the <b>impulse response</b>, linearity and time invariance give</p>
         <p><code>y[n] = Σ x[k]h[n − k] = (x ∗ h)[n]</code></p>
         <p>Example: x = δ[n] + 2δ[n − 1] ⇒ y[n] = h[n] + 2h[n − 1]. For FIR filters the coefficients b<sub>k</sub> equal h.</p>`,
@@ -140,14 +140,14 @@ add("L5", [
   },
   {
     t: "theory", src: "Lec 5 · Time vs. frequency resolution",
-    q: "What are time resolution and frequency resolution in DFT analysis, and how do they relate?",
+    q: "Why can't we have both fine time resolution and fine frequency resolution in DFT analysis? Explain with T<sub>s</sub>, N and f<sub>s</sub>.",
     a: ` ${ul("<b>Time resolution</b> = sampling period T<sub>s</sub>: the shortest interval in which we observe changes of x(t). Larger f<sub>s</sub> = 1/T<sub>s</sub> ⇒ smaller time resolution value.", "<b>Total time</b> T = N·T<sub>s</sub>.", "<b>Frequency resolution</b> = 1/T = f<sub>s</sub>/N, analysis frequencies f<sub>k</sub> = k·f<sub>s</sub>/N.")}
         <p>Lecture: the larger the time resolution (less accurate), the smaller the frequency resolution (more accurate), and vice versa. To resolve close frequencies, observe longer (more samples).</p>`,
     kp: ["Time resolution = Ts", "Frequency resolution = 1/T = fs/N", "Trade-off", "Longer observation ⇒ finer frequencies"]
   },
   {
     t: "theory", src: "Lec 5 · Convolution by DFT / PS5 P2",
-    q: "How do you convolve two signals using the DFT? Why must you zero-pad, and to which length?",
+    q: "Why can convolution be done by multiplying DFTs, and what goes wrong if you forget to zero-pad? How long must the DFTs be for two length-N signals?",
     a: `<p>Convolution property: <code>(x₁ ∗ x₂)[n] ↔ X₁(f)X₂(f)</code>. Multiply in frequency, transform back:</p>
         <pre>X1 = fft(x1, 2*N-1);  X2 = fft(x2, 2*N-1);
 y = ifft(X1 .* X2);</pre>
@@ -156,14 +156,14 @@ y = ifft(X1 .* X2);</pre>
   },
   {
     t: "theory", src: "Lec 5 · FIR vs IIR",
-    q: "What is the difference between FIR and IIR filters? What are taps and poles?",
+    q: "<i>(Know by heart)</i> What is the difference between FIR and IIR filters? What are taps and poles?",
     a: `${ul("<b>FIR</b> (finite impulse response): transfer function a polynomial, <code>H(z) = Σ<sub>k=0..N</sub> b<sub>k</sub>z<sup>−k</sup></code>; N + 1 = number of taps of the forward delay line. b<sub>k</sub> = h[k].", "<b>IIR</b> (infinite impulse response): a rational polynomial, <code>H(z) = Σb<sub>k</sub>z<sup>−k</sup> / (1 + Σ<sub>k=1..M</sub> a<sub>k</sub>z<sup>−k</sup>)</code>; M = number of poles = number of taps of the <b>feedback</b> delay line.")}
         <p>Filter types: low-pass, high-pass, band-pass, band-stop (notch). A real filter has passband, transition band and stopband with ripples δ₁, δ₂, not the ideal brick wall.</p>`,
     kp: ["FIR: polynomial, finite h", "IIR: rational, feedback poles", "Taps = delay-line taps", "Real filter has transition band"]
   },
   {
     t: "graph", src: "Lec 5 · FIR design with firpm",
-    q: "Explain b = firpm(N, F, A) with the 40-tap band-pass example F = [0 .24 .26 .74 .76 1], A = [0 0 1 1 0 0]. What does it minimize? <b>What if we want the cutoff 200 Hz for f<sub>s</sub> = 1000 Hz?</b>",
+    q: "Explain what this 40-tap band-pass design asks firpm for (F = [0 .24 .26 .74 .76 1], A = [0 0 1 1 0 0]) and why there are transition bands. What does the algorithm minimize? <b>What if we want a cutoff at 200 Hz for f<sub>s</sub> = 1000 Hz?</b>",
     a: `${bandSpec()}
         ${ul("firpm (Parks-McClellan) returns the N + 1 coefficients b<sub>k</sub> = h of an FIR filter; it <b>minimizes the maximum error</b> in passband and stopband.", "F: band edges (normalized, 1 ≙ π); A: desired amplitude at these edges. Here: stop below 0.24, pass 0.26–0.74, stop above 0.76; 0.24–0.26 and 0.74–0.76 are transition bands. 40 taps ⇒ N = 39.", "<b>Normalization:</b> 1 ≙ π ≙ f<sub>s</sub>/2 = 500 Hz, so 200 Hz ↔ Ω = 0.4 (this follows from the normalization, not stated for this case).")}`,
     kp: ["Parks-McClellan", "Minimizes max passband/stopband error", "F = band edges, A = amplitudes", "N = taps − 1", "1 ≙ π"]

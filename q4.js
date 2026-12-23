@@ -47,11 +47,11 @@ add("L8", [
   },
   {
     t: "theory", src: "Lec 8 · Carrier extraction / PS8 P1",
-    q: `<p>A PAM signal with suppressed carrier has no spectral line at f<sub>c</sub>. How can we still <b>extract the carrier</b>? Explain the squarer + BPF block, and what comes out.</p>`,
+    q: `<p>A PAM signal with suppressed carrier has no spectral line at f<sub>c</sub>. <b>Why does a squarer followed by a narrow BPF</b> let us extract the carrier anyway? What comes out, and why is the BPF narrow?</p>`,
     a: `<p>Received: y(t) = x(t)cos(2πf<sub>c</sub>t + φ). <b>Squaring</b> gives y² = ½x²(1 + cos(4πf<sub>c</sub>t + 2φ)).</p>
         <p>Split x² = x²<sub>avg</sub> + x<sub>var</sub>(t): the constant x²<sub>avg</sub> now sits as a <b>sinusoid at 2f<sub>c</sub></b>. A <b>narrow BPF at 2f<sub>c</sub></b> (phase shift ψ) keeps it and rejects most of the x<sub>var</sub> part:</p>
         <p style="text-align:center">y<sub>p</sub>(t) ≈ ½ x²<sub>avg</sub> cos(4πf<sub>c</sub>t + 2φ + ψ)</p>
-        <p>Result: a sinusoid with <b>twice the frequency and twice the phase</b> of the carrier. (With a large carrier, as in PS8 (a),(b), the carrier is simply visible in the DFT; with suppressed carrier we need this preprocessing, PS8 (c).)</p>`,
+        <p>Why narrow: the BPF also passes some power of x<sub>var</sub> modulated to 2f<sub>c</sub>, which we neglect only if the BPF is narrow. Result: a sinusoid with <b>twice the frequency and twice the phase</b> of the carrier. (With a large carrier, as in PS8 (a),(b), the carrier is simply visible in the DFT; with suppressed carrier we need this preprocessing, PS8 (c).)</p>`,
     kp: ["Squarer creates line at 2f_c", "Narrow BPF at 2f_c", "y_p ≈ ½x²_avg cos(4πf_c t+2φ+ψ)", "Twice frequency & phase"]
   },
   {
@@ -64,20 +64,20 @@ add("L8", [
   },
   {
     t: "theory", src: "Lec 8 · Squared difference",
-    q: `<p>What is the <b>squared-difference</b> objective function, and what is the adaptive algorithm? Why does it converge only to φ + kπ?</p>`,
+    q: `<p>Explain the idea of the <b>squared-difference</b> phase tracker in words: what is compared with what, why does minimising this make the receiver work, and why does it end up at φ + kπ rather than exactly φ? What if the step size µ is too large?</p>`,
     a: `<p>We compare y<sub>p</sub> (scaled by 2/x²<sub>avg</sub>) with a sinusoid built from the estimate θ:</p>
         <p style="text-align:center">J<sub>SD</sub>(θ) = ¼ avg{ ( (2/x²<sub>avg</sub>)·y<sub>p</sub>(nT<sub>s</sub>) − cos(4πf<sub>c</sub>nT<sub>s</sub> + 2θ + ψ) )² }</p>
         <p>It is minimal (≈ 0) at θ = φ. Algorithm: <b>steepest descent</b>, θ[k+1] = θ[k] − µ dJ<sub>SD</sub>/dθ.</p>
-        <p>Because the cosine is periodic in 2θ, the minima are at <b>θ = φ + kπ</b>; so θ mod π is the phase offset. Which minimum we reach depends on the initial value θ[0].</p>`,
+        <p>Because the cosine is periodic in 2θ, the minima are at <b>θ = φ + kπ</b>; so θ mod π is the phase offset. Which minimum we reach depends on θ[0]. Step size µ is a tuning ("voodoo") parameter: it sets how fast we descend; too large a step can overshoot the minimum and fail to converge (my inference, the lecture only says µ needs careful tuning).</p>`,
     kp: ["Squared error to estimated sinusoid", "Minimum at θ = φ", "Steepest descent with step µ", "Minima at φ + kπ"]
   },
   {
     t: "theory", src: "Lec 8 · PLL",
-    q: `<p>Explain the <b>phase-locked loop</b>: what objective does it use and how does the update work? Sketch the block diagram.</p>`,
+    q: `<p>Explain the <b>phase-locked loop</b> in your own words (board sketch): what does the mixer + LPF measure, why is the loop adjusted until that is maximal, and what does the LPF do?</p>`,
     a: `<p>Mix y<sub>p</sub> = g cos(4πf<sub>c</sub>nT<sub>s</sub> + 2φ + ψ) with the local sinusoid of phase 2θ + ψ. With cos x cos y = ½(cos(x−y) + cos(x+y)) and a <b>LPF</b> we keep <b>(g/2) cos(2φ − 2θ)</b>, which is maximal at φ − θ = kπ.</p>
         <p>So J<sub>PLL</sub> = ½ avg{y<sub>p</sub> cos(4πf<sub>c</sub>nT<sub>s</sub> + 2θ + ψ)} is maximised by <b>steepest ascent</b>:</p>
         <p style="text-align:center">θ[n+1] = θ[n] − µ·LPF{ y<sub>p</sub>(nT<sub>s</sub>) sin(4πf<sub>c</sub>nT<sub>s</sub> + 2θ[n]) }</p>
-        <p>Diagram: y<sub>p</sub> × sin(oscillator) → LPF → gain −µ → accumulator Σ → θ[n] → oscillator (feedback). Most widely used carrier recovery scheme.</p>`,
+        <p>Idea: mixer + LPF is a phase detector, large when θ is aligned; the LPF removes the 8πf<sub>c</sub> mixing term. Diagram: y<sub>p</sub> × sin(oscillator) → LPF → gain −µ → accumulator Σ → θ[n] → oscillator (feedback). Most widely used carrier recovery scheme.</p>`,
     kp: ["Mix with local 2f_c sinusoid + LPF", "Maximise cos(2φ−2θ)", "θ[n+1] = θ[n] − µ LPF{y_p sin(…)}", "Feedback through oscillator"]
   },
   {
@@ -92,8 +92,8 @@ add("L8", [
   },
   {
     t: "theory", src: "Lec 8 · Costas loop",
-    q: `<p>What is the <b>Costas loop</b> and how does it differ from the PLL?</p>`,
-    a: `<p>The Costas loop does phase tracking <b>directly on the received signal</b> y = x cos(2πf<sub>c</sub>nT<sub>s</sub> + φ), without a separate squaring + BPF preprocessing; the squarer is in the feedback path.</p>
+    q: `<p>How does the <b>Costas loop</b> differ from the PLL, and why can it work without the squarer + BPF preprocessing in front?</p>`,
+    a: `<p>The Costas loop does phase tracking <b>directly on the received signal</b> y = x cos(2πf<sub>c</sub>nT<sub>s</sub> + φ): the squarer is in the feedback path, so no separate preprocessing at 2f<sub>c</sub> is needed. Squaring makes the objective insensitive to the sign of x (the data).</p>
         <ul><li>Mix with cos(2πf<sub>c</sub>nT<sub>s</sub> + θ) and lowpass: LPF{y·cos(…)} ≈ LPF{x}·<b>cos(φ − θ)</b>.</li>
         <li>Objective J<sub>C</sub>(θ) = avg{(LPF{x}·cos(φ − θ))²}, maximised by steepest ascent, designed like the PLL.</li>
         <li>In the lecture example it converges to the phase offset as well.</li></ul>`,
@@ -110,8 +110,8 @@ add("L8", [
   },
   {
     t: "theory", src: "Lec 8 · Dual PLL",
-    q: `<p>Explain the <b>dual PLL</b> for frequency and phase tracking. Why does the second PLL fix the problem?</p>`,
-    a: `<ul><li><b>First PLL</b> (step µ₁) outputs the ramp θ₁[n] = 2π(f<sub>c</sub> − f₀)nT<sub>s</sub> + β, i.e. frequency offset plus an arbitrary phase β.</li>
+    q: `<p>Explain the <b>dual PLL</b> in your own words: why does one PLL fail with a frequency offset, and why does a second PLL fix the problem?</p>`,
+    a: `<ul><li>One PLL alone only gives a ramp (frequency offset), never the phase. <b>First PLL</b> (step µ₁) outputs the ramp θ₁[n] = 2π(f<sub>c</sub> − f₀)nT<sub>s</sub> + β, i.e. frequency offset plus an arbitrary phase β.</li>
         <li>Its estimate θ₁ is <b>added to the feedback of the second PLL</b> (step µ₂), whose oscillator is sin(4πf₀nT<sub>s</sub> + 2θ₁ + 2θ₂) = sin(4πf<sub>c</sub>nT<sub>s</sub> + 2β + 2θ₂).</li>
         <li>The frequency is already right, so the second PLL only tracks the leftover phase: <b>θ₂ = φ − β</b>.</li>
         <li>Result: its oscillator is <b>frequency and phase aligned</b> with the preprocessed carrier, and can be used for downconversion.</li></ul>
@@ -173,16 +173,16 @@ add("L9", [
   },
   {
     t: "theory", src: "Lec 9 · Nyquist criterion",
-    q: `<p>State the <b>Nyquist criterion</b> in the frequency domain and explain the idea of why it works.</p>`,
+    q: `<p>State the <b>Nyquist criterion</b> <b>in words</b>: what must the spectrum of the pulse look like for no ISI, and why does that work? (Sketch a raised-cosine example.)</p>`,
     a: `<p>A pulse p(t) for symbol width T and f₀ = 1/T is ISI-free if its spectrum satisfies</p>
         <p style="text-align:center">Σ<sub>n</sub> P(f − nf₀) = T·p(0)</p>
-        <p>i.e. the <b>shifted copies of P(f) add up to a constant</b>.</p>
+        <p>i.e. the <b>shifted copies of P(f) add up to a constant</b> (in words: no ISI ⇔ the aliased copies of the spectrum overlap flat; the raised-cosine roll-off is symmetric so overlaps sum to a constant).</p>
         <p>Idea (proof): a sum of shifted spectra is P(f) convolved with an impulse train in frequency, whose inverse transform is an impulse train in time. So the sum equals the transform of p sampled at nT: T·Σ p(nT)e<sup>−j2πfnT</sup>. For a Nyquist pulse only n = 0 survives ⇒ T·p(0).</p>`,
     kp: ["Σ P(f − n f₀) = T·p(0)", "Shifted copies sum to a constant", "Frequency shifts ↔ sampling in time", "Only p(0) survives"]
   },
   {
     t: "theory", src: "Lec 9 · Matched filtering",
-    q: `<p>What is the <b>matched filter</b>? What is the setup, what does it maximise, and what is its impulse response?</p>`,
+    q: `<p>Why is the receive filter chosen as a <b>matched filter</b>? What does it optimise, under which noise assumption, and why does "time-reversed pulse" make sense intuitively?</p>`,
     a: `<p>Setup: the only channel impairment is added broadband noise n(t). The receive filter h<sub>R</sub> gives y = h<sub>R</sub>∗g + h<sub>R</sub>∗n = v + w (signal + noise part).</p>
         <p>Objective: choose H<sub>R</sub>(f) to <b>maximise the SNR at the sampling time t = τ</b>, i.e. v²(τ)/P<sub>w</sub>.</p>
         <p>Result (white noise, flat PSD η, via Schwarz's inequality): H<sub>R</sub>(f) = k(G(f)e<sup>j2πfτ</sup>)<sup>*</sup>, i.e. <b>h<sub>R</sub>(t) = p(τ − t)</b>: the <b>time-reversed pulse</b>, scaled and shifted for causality (τ > T). Magnitude spectra of pulse and matched filter are equal.</p>`,

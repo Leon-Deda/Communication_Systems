@@ -20,7 +20,7 @@ add("L12", [
   },
   {
     t: "theory", src: "Lec 12 · Information and entropy",
-    q: `<p>What is the <b>information</b> of a symbol and the <b>entropy</b> of an alphabet? Give the example p = {½, ¼, ⅛, ⅛}.</p>`,
+    q: `<p>Why is a rare symbol said to carry more information than a common one, and what does entropy measure? Illustrate with p = {½, ¼, ⅛, ⅛}.</p>`,
     a: `<p>Symbols are independent with probabilities p(x<sub>i</sub>). Information: <code>I(x<sub>i</sub>) = log₂(1/p(x<sub>i</sub>)) = −log₂ p(x<sub>i</sub>)</code> in bits. A less likely symbol carries more information; a certain symbol (p = 1) carries none; for independent symbols the information adds up.</p>
         <p>Entropy = average information: <code>H(x) = −Σ p(x<sub>i</sub>) log₂ p(x<sub>i</sub>)</code> in bits/symbol.</p>
         <p>Example: I = 1, 2, 3, 3 bits, so H = ½·1 + ¼·2 + ⅛·3 + ⅛·3 = <b>1.75 bits/symbol</b> (the total information is 9 bits).</p>`,
@@ -46,7 +46,7 @@ add("L12", [
   },
   {
     t: "exercise", src: "Lec 12 · Code efficiency",
-    q: `<p>Alphabet A = {x₁, x₂, x₃, x₄}, p = {½, ¼, ⅛, ⅛}. Fixed-length code 00, 01, 10, 11 versus variable-length code 1, 01, 001, 000. Define the code efficiency E<sub>c</sub> and compute it for both codes.</p>`,
+    q: `<p>Alphabet A = {x₁, x₂, x₃, x₄}, p = {½, ¼, ⅛, ⅛}. Why does the variable-length code 1, 01, 001, 000 beat the fixed-length code 00, 01, 10, 11? Quantify with the code efficiency E<sub>c</sub>.</p>`,
     a: `<p>b(m<sub>c</sub>) = average coded bits per symbol; <code>E<sub>c</sub> = H(A) / b(m<sub>c</sub>)</code>.</p>
         ${tbl(["Code", "H(A)", "b(m_c)", "E_c"], [["fixed-length", "1.75", "2", "1.75/2 = 0.875"], ["variable-length", "1.75", "½·1+¼·2+⅛·3+⅛·3 = 1.75", "1"]])}
         <p>Check with the 8-symbol message x₁x₃x₁x₂x₂x₁x₄x₁: 16 bits fixed versus 14 bits variable. Likely symbols get short code words, so more information per bit.</p>`,
@@ -54,7 +54,7 @@ add("L12", [
   },
   {
     t: "theory", src: "Lec 12 · Huffman coding",
-    q: `<p>Explain Huffman's algorithm. Build the code for p = {½, ¼, ⅛, ⅛}. What if the probabilities were {0.3, 0.2, 0.15, 0.15, 0.1, 0.1}?</p>`,
+    q: `<p>Explain the idea of Huffman coding: why are the two least probable symbols merged first? Build the code for p = {½, ¼, ⅛, ⅛}. What if the probabilities were {0.3, 0.2, 0.15, 0.15, 0.1, 0.1}?</p>`,
     a: `<ol><li>Sort the symbols by decreasing probability.</li><li>Combine the two least probable into a pair with the summed probability (inner tree node).</li><li>Repeat until a single pair, the root, remains.</li></ol>
         <p>Code word = edge labels from root to leaf; more likely symbols get shorter words. Here: x₁ = 1, x₂ = 01, x₃ = 001, x₄ = 000.</p>
         <p>For the six-symbol alphabet: x₁ = 11, x₂ = 01, x₃ = 101, x₄ = 100, x₅ = 001, x₆ = 000. Average length b<sub>c</sub> = 2.5 bits, H = 2.471, so E<sub>c</sub> = 98.84 %.</p>`,
@@ -71,7 +71,7 @@ add("L12", [
   },
   {
     t: "theory", src: "Lec 12 · Hamming distance",
-    q: `<p>Define the Hamming distance D and D<sub>min</sub>. How many errors can a code detect and correct? What do you get for the repetition code with n = 3 and with n = 4?</p>`,
+    q: `<p>Why can the n = 3 repetition code correct one error, while n = 4 cannot correct more? Use the Hamming distance and D<sub>min</sub> to explain.</p>`,
     a: `<ul><li>D(v, w) = number of bit positions in which v and w differ; D<sub>min</sub> = smallest distance between any two code words.</li>
         <li><b>Detect</b> up to D<sub>min</sub> − 1 bit flips.</li>
         <li><b>Correct</b> up to ⌊(D<sub>min</sub> − 1)/2⌋ bit flips.</li></ul>
@@ -81,7 +81,7 @@ add("L12", [
   },
   {
     t: "theory", src: "Lec 12 · Linear block codes",
-    q: `<p>What is an (n, k) linear block code? How do you encode with the generator matrix and find D<sub>min</sub> of the (5, 2) code with G = [1 0 1 0 1; 0 1 0 1 1]?</p>`,
+    q: `<p>Explain what an (n, k) linear block code buys you compared to the repetition code, and why linearity makes encoding and finding D<sub>min</sub> easy. Use the (5, 2) code with G = [1 0 1 0 1; 0 1 0 1 1].</p>`,
     a: `<ul><li>k message bits are encoded into n bits: k message bits followed by n − k parity bits. Arithmetic is modulo 2; code words are linear combinations of the message bits, and the sum of two code words is a code word. The repetition code is (n, 1).</li>
         <li>Encoding: <code>c = mG</code>, with <code>G = [I | P]</code>, so p = mP (here p₀ = m₀, p₁ = m₁, p₂ = m₀ + m₁).</li>
         <li>Code words: 00 → 00000, 01 → 01011, 10 → 10101, 11 → 11110.</li>
@@ -90,7 +90,7 @@ add("L12", [
   },
   {
     t: "exercise", src: "Lec 12 · Syndrome decoding",
-    q: `<p>(5, 2) code, m = 01 is sent as c = 01011, and r = 11011 is received. Explain syndrome decoding and decode r. Parity check matrix: H = [1 0 1 0 0; 0 1 0 1 0; 1 1 0 0 1].</p>`,
+    q: `<p>(5, 2) code, m = 01 is sent as c = 01011, and r = 11011 is received. Why does the syndrome reveal the error position without knowing the message? Decode r. Parity check matrix: H = [1 0 1 0 0; 0 1 0 1 0; 1 1 0 0 1].</p>`,
     a: `<ul><li>H = [Pᵀ | I] satisfies c·Hᵀ = 0 for every code word.</li>
         <li>With r = c + e (modulo 2): <b>r·Hᵀ = e·Hᵀ</b>, the syndrome depends only on the error pattern, not on the message. A syndrome ≠ 0 means r is not a code word.</li>
         <li>A precomputed table maps each syndrome to the most likely error e (e.g. 101 → bit position 1; 000 → no error).</li></ul>
@@ -116,8 +116,8 @@ add("MIX", [
   },
   {
     t: "theory", src: "Mixed · Adaptive algorithm pattern (Lec 4, 8, 10, 11)",
-    q: `<p>AGC, carrier recovery, timing recovery and equalization are all adaptive. What is the common design recipe, and what is each objective function?</p>`,
-    a: `<p>Recipe (Lec 4): choose an <b>objective function</b> J of the parameter, then move the parameter by <b>steepest descent</b> (or ascent), θ[k+1] = θ[k] ∓ µ·dJ/dθ, and drop the averaging.</p>
+    q: `<p>AGC, carrier recovery, timing recovery and equalization are all adaptive. Explain the common design idea: why does minimising an objective function make the receiver work, and what goes wrong if the step size µ is too big or too small?</p>`,
+    a: `<p>Step size µ (Lec 4): the larger µ, the farther the correction leaps ahead (larger deviation); the smaller µ, the slower the convergence — a trade-off. Recipe (Lec 4): choose an <b>objective function</b> J of the parameter, then move the parameter by <b>steepest descent</b> (or ascent), θ[k+1] = θ[k] ∓ µ·dJ/dθ, and drop the averaging.</p>
         ${tbl(["Block", "Parameter", "Objective"], [["AGC", "gain a", "avg{(y² − Y²)²}/4"], ["Carrier", "phase θ", "J_PLL = avg{y·cos(…+2θ)}, or squared difference"], ["Timing (DD)", "offset τ", "cluster variance avg{(Q(x) − x)²}"], ["Timing (power)", "τ", "output power avg{x²}"], ["Equalizer", "filter h", "squared error / DD / dispersion"]])}
         <p>Typical issues: step size µ, objectives with local minima or flat regions.</p>`,
     kp: ["Objective J + steepest descent", "AGC, PLL, cluster variance", "Step size µ", "Local minima"]

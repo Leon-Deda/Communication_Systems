@@ -65,7 +65,7 @@ add("L10", [
   },
   {
     t: "theory", src: "Lec 10 · Cluster variance",
-    q: `<p><b>What is the cluster variance?</b> What is its value in the 2-PAM triangle example and how do we use it?</p>`,
+    q: `<p><b>What is the cluster variance in words, and why does a small value tell us we sample at the right time?</b> What does it look like versus τ in the 2-PAM triangle example?</p>`,
     a: `<p>The cluster variance is the average squared decision error:</p>
         <p style="text-align:center">CV = avg{e²[k]} = avg{(Q(x[k]) − x[k])²}</p>
         <p>It measures how tightly the samples cluster around the quantizer levels, so it is a <b>quality measure for the choice of τ</b>. For 2-PAM with four equally likely symbol pairs and |τ<sub>0</sub>| &lt; T/2: two pairs have zero error, two have error 2|τ<sub>0</sub>|/T ⇒ <b>CV = 2τ<sub>0</sub>²/T²</b>. It is periodic in τ with period T, and the desired offsets τ = 0 ± nT are its <b>minima</b>.</p>`,
@@ -82,7 +82,7 @@ add("L10", [
   },
   {
     t: "theory", src: "Lec 10 · Decision-directed timing recovery",
-    q: `<p><b>Explain the decision-directed timing recovery algorithm</b> in your own words. What is the objective function and how do we adapt τ?</p>`,
+    q: `<p><b>Explain the decision-directed timing recovery idea in your own words.</b> Why does minimising the squared decision error make the receiver find the right τ, and why does the algorithm need a derivative with respect to τ?</p>`,
     a: `${ul(`Objective: moving average of the squared decision error, <b>J<sub>CV</sub>(τ) = avg{(Q(x[k]) − x[k])²}</b>.`,
           `Steepest descent: τ[k+1] = τ[k] − μ′·dJ/dτ. Drop the average (the iteration is itself a low-pass filter), so dJ/dτ ≈ −2(Q(x[k]) − x[k])·dx[k]/dτ.`,
           `Approximate dx/dτ by a central difference with small δ.`)}
@@ -100,7 +100,7 @@ add("L10", [
   },
   {
     t: "theory", src: "Lec 10 · Output-power maximization",
-    q: `<p><b>Compare the output-power maximizing algorithm with the decision-directed one.</b> What is the objective, what is the update, what are the differences?</p>`,
+    q: `<p><b>Why can the average output power be used to find τ?</b> How does this differ from the decision-directed approach, and what are the trade-offs seen in the lecture plots?</p>`,
     a: `${ul(`Objective: J<sub>OP</sub>(τ) = avg{x²[k]}; the good τ is at the power <b>maxima</b> ⇒ steepest <b>ascent</b>.`,
           `Update: <b>τ[k+1] = τ[k] + μ·x[k]·(x(kT/M+τ[k]+δ) − x(kT/M+τ[k]−δ))</b>, since dx²/dτ = 2x·dx/dτ.`,
           `Differences: no quantizer in the loop (the error (Q(x)−x) is replaced by x[k]).`,
@@ -169,7 +169,7 @@ add("L11", [
   },
   {
     t: "theory", src: "Lec 11 · Trained least squares",
-    q: `<p><b>Explain trained least squares equalization.</b> What is the matrix equation, the objective, and the solution?</p>`,
+    q: `<p><b>Explain the idea of trained least squares equalization.</b> Why can the best equalizer be computed in one shot, and what could go wrong?</p>`,
     a: `${ul(`The FIR output is an inner product, stacked over k: <b>y = R·h</b>, where R is a <b>Toeplitz matrix</b> of received samples (equal elements on each diagonal).`,
           `Error e = s − Rh with delayed source s. Objective: summed squared error <b>J<sub>LS</sub> = eᵀe = sᵀs − 2sᵀRh + (Rh)ᵀRh</b>.`,
           `Completing the square gives the minimum at <b>h<sub>min</sub> = (RᵀR)⁻¹Rᵀs</b>, provided (RᵀR)⁻¹ exists.`,
@@ -178,27 +178,27 @@ add("L11", [
   },
   {
     t: "theory", src: "Lec 11 · From LS to LMS",
-    q: `<p><b>What is the problem with least squares equalization and how does LMS solve it?</b> Give the LMS update rule.</p>`,
+    q: `<p><b>Why do we move from least squares to LMS?</b> Explain how the adaptive equalizer learns, and what happens if the step size μ is too big or too small.</p>`,
     a: `${ul(`LS computes the minimum directly, but needs the inverse (RᵀR)⁻¹: <b>numerically questionable and compute intensive</b> for larger n.`,
           `Alternative: an <b>adaptive</b> algorithm with the least-mean-square objective J<sub>LMS</sub> = ½ avg{e²[k]}, minimized by steepest descent on each tap h<sub>m</sub>.`,
           `With ∂e²/∂h<sub>m</sub> = −2e[k]r[k−m] and dropping the average (the iteration averages inherently):`)}
         <p style="text-align:center"><b>h<sub>m</sub>[k+1] = h<sub>m</sub>[k] + μ(s[k−δ] − y[k])·r[k−m]</b></p>
-        <p>Still trained: it needs the training signal s[k].</p>`,
+        <p>With μ too large the taps jump around and may not converge; with μ too small adaptation is slow (same trade-off as in timing recovery). Still trained: it needs s[k].</p>`,
     kp: ["LS: matrix inverse costly", "J = ½ avg{e²}, steepest descent", "h += μ·e[k]·r[k−m]", "Still needs training"]
   },
   {
     t: "theory", src: "Lec 11 · Blind decision-directed equalization",
-    q: `<p><b>What does "blind" mean?</b> Explain the decision-directed equalizer and why it can work without a training signal.</p>`,
+    q: `<p><b>What does "blind" mean?</b> Why can the decision-directed equalizer work without a training signal, and when would it fail?</p>`,
     a: `${ul(`<b>Blind</b> = no training signal s is used.`,
           `Observation: if the eye diagram opens, the symbols can be distinguished even if the coefficients are suboptimal. So the quantizer output replaces the training symbol.`,
           `2-PAM: e[k] = sign(y[k]) − y[k]. Multilevel PAM: replace sign with quantizer Q:`)}
         <p style="text-align:center"><b>h<sub>m</sub>[k+1] = h<sub>m</sub>[k] + μ(Q(y[k]) − y[k])·r[k−m]</b></p>
-        <p>It uses feedback from the decision device to adapt h, and is the <b>most widely used</b> method in communication systems. (Same idea as decision-directed carrier and timing recovery.)</p>`,
+        <p>It uses feedback from the decision device to adapt h, and is the <b>most widely used</b> method in communication systems. (Same idea as decision-directed carrier and timing recovery.) It can only work if the eye is already (nearly) open: with a closed eye the decisions are wrong and the feedback adapts to wrong targets.</p>`,
     kp: ["Blind = no training signal", "Eye open ⇒ decisions usable", "e = Q(y) − y", "Most widely used"]
   },
   {
     t: "theory", src: "Lec 11 · Dispersion minimization",
-    q: `<p><b>What is the dispersion-minimizing algorithm (DMA)?</b> What is γ? Compute γ for 4-PAM with symbols {±1, ±3}.</p>`,
+    q: `<p><b>Why can DMA equalize without a training signal and without a quantizer?</b> What role does γ play? Quick check: what is γ for 4-PAM {±1, ±3}?</p>`,
     a: `${ul(`For 2-PAM s[k] = ±1, so s²[k] = 1 is known: γ = 1. Objective: <b>J<sub>DM</sub> = ¼ avg{(γ − y²[k])²}</b>, the dispersion of y² around γ.`,
           `Update: <b>h<sub>m</sub>[k+1] = h<sub>m</sub>[k] + μ(γ − y²[k])·y[k]·r[k−m]</b>. DMA replaces the LMS error s[k−δ] − y[k] with (γ − y²)y; blind, no quantizer needed.`,
           `Multilevel PAM: <b>γ = avg{s⁴}/avg{s²}</b>.`,

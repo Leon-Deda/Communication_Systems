@@ -53,8 +53,8 @@ add("L6", [
   },
   {
     t: "theory", src: "Lec 6 · Correlation",
-    q: `<p><b>What is correlation? How does it differ from convolution, and when are they equal?</b></p>`,
-    a: `<p>Informally: two signals are correlated if knowing one tells you something about the other (a scaled copy is highly correlated). Formally, the crosscorrelation with lag k is <code>R<sub>x,y</sub>[k] = Σ<sub>n</sub> x[n]·y[n+k]</code> (autocorrelation: x = y).</p>
+    q: `<p><b>Why do we correlate a received signal with a known pulse or header, and why can we often use a convolution (filter) to do it?</b></p>`,
+    a: `<p>Correlation measures how much knowing one signal tells you about another (a scaled copy is highly correlated) as a function of the lag k, so a peak shows where the known pulse or header sits. Formally, the crosscorrelation with lag k is <code>R<sub>x,y</sub>[k] = Σ<sub>n</sub> x[n]·y[n+k]</code> (autocorrelation: x = y).</p>
         <p>Convolution is <code>Σ<sub>k</sub> x[k]·y[n−k]</code>: one signal is <b>time-reversed</b>. Hence <b>if x (or y) is symmetric, correlation = convolution</b>.</p>`,
     kp: ["Similarity as a function of lag k", "R_xy[k] = Σ x[n] y[n+k]", "Convolution flips one signal", "Equal for a symmetric signal"]
   },
@@ -120,7 +120,7 @@ add("L7", [
   },
   {
     t: "exercise", src: "Lec 7 · Pulse correlator and delay m = 125",
-    q: `<p>The correlator output y has its first pulse minimum at m = 125. <b>Where does this delay come from, and what is it used for?</b></p>`,
+    q: `<p>The correlator output y has its first pulse minimum at m = 125 instead of 0. <b>Why is there a delay, and why do we need to know it for the downsampler?</b></p>`,
     a: `<p>Delay = L/2 of the demodulator LPF (<b>25</b>, order 50) + L/2 of the correlator (<b>50</b>, Hamming blip of length 100) + M/2 of the symbol period (<b>50</b>) = <b>125</b> samples.</p>
         <p>The correlator is matched to the T-wide Hamming blip. We use m as the <b>start offset of the downsampler</b>: from sample 125 on we pick every M = 100th sample, which hits the pulse extrema. Because of these delays the last three symbols, hence the last letter, are lost.</p>`,
     kp: ["25 + 50 + 50 = 125", "Matched to Hamming blip", "m = start of downsampler", "Delay loses last letter"]
