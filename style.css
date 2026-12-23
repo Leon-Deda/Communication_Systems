@@ -27,3 +27,6 @@ svg{max-width:100%;height:auto}
 table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #cbd5e0;padding:4px 10px;text-align:left}th{background:#edf2f7}
 code{background:#edf2f7;padding:1px 4px;border-radius:4px}
 @media(max-width:800px){body{flex-direction:column}#side{width:100%;height:auto;position:static}main{padding:12px}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{padding:2px 0;width:34px;font-size:13px;border-radius:6px}
+.chip.typed{background:#fefcbf}.chip.seen{background:#c6f6d5}.chip.cur{background:#3b5bdb;color:#fff;border-color:#3b5bdb}

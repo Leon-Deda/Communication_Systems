@@ -27,6 +27,7 @@
     const kp = (f.q.kp || []).map((k, i) => `<label><input type="checkbox" data-k="${i}" ${s.checks[i] ? "checked" : ""}> ${k}</label>`).join("");
     $("main").innerHTML = `
       <div class="card">
+        <div class="chips">${flat.filter((x) => x.sec.id === f.sec.id).map((x) => { const z = st(x.id); const cls = (x === f ? " cur" : "") + (z.shown ? " seen" : z.ans.trim() ? " typed" : ""); return `<button class="chip${cls}" data-go="${flat.indexOf(x)}" title="Question ${x.i + 1}">${x.i + 1}</button>`; }).join("")}</div>
         <div class="meta"><span class="badge">${f.sec.id} · Q${f.i + 1}/${n}</span><span class="badge ${f.q.t}">${f.q.t}</span><span class="src">${f.q.src}</span></div>
         <div class="q">${f.q.q}</div>
         <textarea id="ans" placeholder="Write / type your answer here (as if explaining at the board)…">${s.ans.replace(/</g, "&lt;")}</textarea>
@@ -39,6 +40,7 @@
       </div>`;
     $("ans").oninput = (e) => { s.ans = e.target.value; save(); };
     $("show").onclick = () => { s.shown = !s.shown; save(); render(); };
+    document.querySelectorAll(".chip").forEach((c) => c.onclick = () => go(+c.dataset.go));
     $("back").onclick = () => go(cur - 1);
     $("next").onclick = () => go(cur + 1);
     document.querySelectorAll(".kp input").forEach((c) => c.onchange = () => { s.checks[+c.dataset.k] = c.checked; save(); });
